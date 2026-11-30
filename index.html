@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="d446a03" />
+  <meta name="build" content="dd0eeff" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1054,7 +1054,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build d446a03</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build dd0eeff</div>
 
 <dialog id="cabinModal" class="cabinModal">
   <form method="dialog">
@@ -1209,6 +1209,7 @@ const ESTADOS_DE_SEGMENTO = new Set([
 // conservadora: letras ambiguas entre companhias (W, E, O, R, X e qualquer
 // letra fora da lista) ficam de fora, para nunca inferir cabine errada por
 // excesso de confianca. "Premium Economy" nunca e inferida por esta tabela.
+// (Esta tabela generica so vale para trecho de cia SEM tabela propria em CABINE_POR_CIA, ver 21-core-dados-cabines.js.)
 const CABINE_POR_RBD = {
   F:"Primeira Classe", A:"Primeira Classe", P:"Primeira Classe",
   J:"Executiva", C:"Executiva", D:"Executiva", Z:"Executiva", I:"Executiva",
@@ -1610,6 +1611,53 @@ const RULE_PIPELINE = [
   applyValidations,   // lê q.pricing + q.passengers → preenche meta.warnings
   applyConfidence     // lê meta.warnings + q.pricing → define meta.confidence
 ];
+// [21-core-dados-cabines] Cabine por classe de reserva (RBD) de cada companhia.
+// GERADO por ferramentas/gerar-cabines.cjs a partir de brand-fare.xlsx (central-procedimentos). NAO edite a mao:
+// rode o gerador (o teste confere o selo abaixo). Cabines: E = Economica, P = Premium Economy, B = Executiva, F = Primeira.
+// Fonte: brand-fare.xlsx (sha256 a9666f19fc5a) - planilha de 2026-11-30
+const CABINE_POR_CIA_DATA = "2026-11-30";
+const CABINE_POR_CIA = {
+  "4C": { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  "4M": { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  AA: { E:"BEGHKLMNOQSTVY", P:"PWX", B:"CDIJRU", F:"AFZ" },
+  AC: { E:"BFGHKLMQSTUVWXY", P:"AENO", B:"CDIJPRZ", F:"" },
+  AD: { E:"ABEFGHKLMNOPQSTUVWXYZ", P:"", B:"CDIJR", F:"" },
+  AF: { E:"BEGHKLMNQRTUVXY", P:"ASW", B:"CDIJOZ", F:"FP" },
+  AM: { E:"ABEGHKLMNPQRSTUVXY", P:"W", B:"CDFIJOZ", F:"" },
+  AR: { E:"ABEGHKLMNPQRTUVXY", P:"SWZ", B:"CDFIJO", F:"" },
+  AV: { E:"ABEHKLMNOPQRSTUVWXYZ", P:"", B:"CDFIJ", F:"" },
+  AZ: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"" },
+  BA: { E:"BGHKLMNOQSVXY", P:"EPTW", B:"CDIJRU", F:"AFZ" },
+  CM: { E:"ABEFGHKLMNOQSTUVWXY", P:"", B:"CDIJPRZ", F:"" },
+  DL: { E:"BHKLMNOQSVY", P:"ETW", B:"CDIJR", F:"" },
+  DT: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  EK: { E:"BGKLMQRSTUVXY", P:"ENW", B:"CDHIJOP", F:"AFZ" },
+  ET: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  G3: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  H2: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  IB: { E:"BHKLMQSTUVWXY", P:"E", B:"CDIJPZ", F:"AFO" },
+  JA: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
+  JJ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  JL: { E:"BGHKLMNOQSTVYZ", P:"EPRW", B:"CDIJUX", F:"AF" },
+  KE: { E:"BEGHKLMQSTUXY", P:"NPVW", B:"CDIJORZ", F:"AF" },
+  KL: { E:"BEGHKLMQSTUXY", P:"NPVW", B:"CDIJORZ", F:"AF" },
+  LA: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  LH: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"AFO" },
+  LP: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  LX: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"AFO" },
+  NH: { E:"BHKLMQSTUVWXY", P:"E", B:"CDIJPZ", F:"AFO" },
+  OB: { E:"ABEGHIKLMNOPQRSTUVWXY", P:"", B:"CDJZ", F:"" },
+  PZ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  QR: { E:"BEGHKLMNOQSTVWXY", P:"", B:"CDIJPRU", F:"AFZ" },
+  SA: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  TK: { E:"ABEGHLMNOPQSTUVWXY", P:"", B:"CDIJKRZ", F:"" },
+  TP: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  UA: { E:"BEGHLMNQSTUVWXY", P:"AO", B:"CDIJPZ", F:"" },
+  UX: { E:"ABEGHKLMNPQRSTUVXYZ", P:"", B:"CDIJOW", F:"" },
+  WJ: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
+  XL: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+};
+const CABINE_POR_CIA_SELO = "0d4e8b3f2f8b";
 // [30-core-parser-itinerario] NUCLEO: deteccao de GDS e parser de itinerario/passageiros/cabine (puro, sem DOM)
 // Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
 
@@ -2132,8 +2180,20 @@ function equipmentName(code){
   const t = String(code || "").toUpperCase().trim();
   return EQUIPAMENTO[t] || null;
 }
-function cabinePorRBD(rbd){
+// Cabine de uma classe de reserva (RBD). Com a companhia (codigo IATA do voo), usa a tabela DELA
+// (CABINE_POR_CIA, gerada da planilha brand-fare): a mesma letra muda de cabine conforme a cia e so a tabela
+// da cia infere Premium Economy. Cia conhecida mas letra fora da tabela dela (ou ambigua na planilha) = null:
+// nao adivinha. Cia sem tabela, ou sem o codigo: cai na tabela generica e conservadora (CABINE_POR_RBD).
+const CABINE_NOME_POR_CIA = { E:"Econômica", P:"Premium Economy", B:"Executiva", F:"Primeira Classe" };
+function cabinePorRBD(rbd, airline){
   const t = String(rbd || "").toUpperCase().trim();
+  const cod = String(airline || "").toUpperCase().trim();
+  if (cod && Object.prototype.hasOwnProperty.call(CABINE_POR_CIA, cod)) {
+    const tab = CABINE_POR_CIA[cod];
+    if (t.length !== 1) return null;
+    for (const k of ["E", "P", "B", "F"]) if (tab[k].indexOf(t) >= 0) return CABINE_NOME_POR_CIA[k];
+    return null;
+  }
   return CABINE_POR_RBD[t] || null;
 }
 
@@ -2146,7 +2206,7 @@ function inferirCabineItinerario(segments){
   const cabines = new Set();
   (segments || []).forEach(s => {
     if (!s || s.surface) return;
-    const c = cabinePorRBD(s.rbd);
+    const c = cabinePorRBD(s.rbd, s.airline);
     if (c) cabines.add(c);
   });
   if (cabines.size === 0) return { cabine: null, mista: false };
@@ -2163,7 +2223,7 @@ function effectiveCabinMista(segments){
   const cabines = new Set();
   (segments || []).forEach(s => {
     if (!s || s.surface) return;
-    const c = s.cabinConfirmed || cabinePorRBD(s.rbd);
+    const c = s.cabinConfirmed || cabinePorRBD(s.rbd, s.airline);
     if (c) cabines.add(c);
   });
   return cabines.size > 1;
@@ -4809,7 +4869,7 @@ function openCabinModal(airSegs){
     const rows = $("cabinModalRows");
     rows.innerHTML = "";
     airSegs.forEach((s, i) => {
-      const guess = cabinePorRBD(s.rbd) || "Econômica";
+      const guess = cabinePorRBD(s.rbd, s.airline) || "Econômica";
       const row = document.createElement("div");
       row.className = "cabinModalRow";
       row.innerHTML = `
@@ -5184,6 +5244,13 @@ document.querySelector("main").addEventListener("change", (event)=>{
   markPreviewDirty();
   if(validationActivated) renderValidation(validateQuoteInput());
 });
+
+// Rodape: de quando e a tabela de cabines por companhia (para o operador saber o quanto ela e atual).
+(function(){
+  const el = $("buildId");
+  const m = String(CABINE_POR_CIA_DATA || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(el && m) el.textContent += " · cabines por cia de " + m[3] + "/" + m[2] + "/" + m[1];
+})();
 
 const restoredDraft = restoreDraft();
 if(restoredDraft){

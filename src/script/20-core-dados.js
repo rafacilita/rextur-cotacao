@@ -58,6 +58,7 @@ const ESTADOS_DE_SEGMENTO = new Set([
 // conservadora: letras ambiguas entre companhias (W, E, O, R, X e qualquer
 // letra fora da lista) ficam de fora, para nunca inferir cabine errada por
 // excesso de confianca. "Premium Economy" nunca e inferida por esta tabela.
+// (Esta tabela generica so vale para trecho de cia SEM tabela propria em CABINE_POR_CIA, ver 21-core-dados-cabines.js.)
 const CABINE_POR_RBD = {
   F:"Primeira Classe", A:"Primeira Classe", P:"Primeira Classe",
   J:"Executiva", C:"Executiva", D:"Executiva", Z:"Executiva", I:"Executiva",

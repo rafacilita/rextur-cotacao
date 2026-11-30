@@ -4,6 +4,7 @@
   "script": [
     "src/script/10-core-formato.js",
     "src/script/20-core-dados.js",
+    "src/script/21-core-dados-cabines.js",
     "src/script/30-core-parser-itinerario.js",
     "src/script/40-core-parser-tarifa.js",
     "src/script/50-core-modelo.js",

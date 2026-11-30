@@ -1,0 +1,182 @@
+// Cabine por classe (RBD) de cada companhia: a tabela vem da planilha brand-fare (ferramentas/gerar-cabines.cjs).
+// A mesma letra muda de cabine conforme a cia; so a tabela da cia infere Premium Economy.
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const crypto = require("node:crypto");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { JSDOM } = require("jsdom");
+const ger = require("../ferramentas/gerar-cabines.cjs");
+
+const root = join(__dirname, "..");
+const html = readFileSync(join(root, "index.html"), "utf8");
+const novoApp = () => new JSDOM(html, { runScripts: "dangerously", url: "https://cotacao.test/" }).window;
+const tabelaDoApp = (app) => JSON.parse(app.eval("JSON.stringify(CABINE_POR_CIA)"));
+const bloco = (nome) => readFileSync(join(root, "exemplos_gds", nome), "utf8").match(/```text\s*([\s\S]*?)```/i)[1].trim();
+
+test("com a companhia, a mesma letra vira a cabine DA cia (inclusive Premium Economy)", () => {
+  const app = novoApp();
+  const c = (rbd, cia) => app.cabinePorRBD(rbd, cia);
+  assert.equal(c("W", "LA"), "Premium Economy");     // LATAM: W,P,R,F = Premium Economy
+  assert.equal(c("P", "LA"), "Premium Economy");
+  assert.equal(c("P", "AA"), "Premium Economy");     // American: P = Premium Economy
+  assert.equal(c("P", "AF"), "Primeira Classe");     // Air France: P = La Premiere
+  assert.equal(c("P", "AD"), "Econômica");           // Azul: P = Economica
+  assert.equal(c("R", "AA"), "Executiva");
+  assert.equal(c("R", "AM"), "Econômica");
+  assert.equal(c("J", "LA"), "Executiva");
+  assert.equal(c("y", "la"), "Econômica", "minusculas");
+  assert.equal(c("W", " LA "), "Premium Economy", "espacos");
+  app.close();
+});
+
+test("codigos IATA de uma mesma cia usam a mesma tabela (LATAM: LA, JJ, LP...)", () => {
+  const app = novoApp();
+  for (const cod of ["LA", "JJ", "LP", "XL", "4M", "4C", "PZ"]) assert.equal(app.cabinePorRBD("W", cod), "Premium Economy", cod);
+  app.close();
+});
+
+test("cia conhecida mas letra ambigua na planilha ou fora da tabela dela: sem palpite (nao adivinha)", () => {
+  const app = novoApp();
+  // Iberia lista N em Economy e em Premium na propria planilha: fica sem inferencia (a tabela generica diria Economica)
+  assert.equal(app.cabinePorRBD("N"), "Econômica");
+  assert.equal(app.cabinePorRBD("N", "IB"), null);
+  assert.equal(app.cabinePorRBD("", "LA"), null);
+  assert.equal(app.cabinePorRBD("WW", "LA"), null);
+  assert.equal(app.cabinePorRBD("1", "LA"), null);
+  app.close();
+});
+
+test("sem cia, ou cia sem tabela propria: continua a tabela generica e conservadora", () => {
+  const app = novoApp();
+  for (const cia of [undefined, null, "", "CA", "XX"]) {
+    assert.equal(app.cabinePorRBD("J", cia), "Executiva", String(cia));
+    assert.equal(app.cabinePorRBD("F", cia), "Primeira Classe");
+    assert.equal(app.cabinePorRBD("W", cia), null, "Premium Economy nunca e inferida sem a tabela da cia");
+    assert.equal(app.cabinePorRBD("R", cia), null);
+  }
+  app.close();
+});
+
+test("itinerario: cabine unica, cabine mista e Premium Economy por cia", () => {
+  const app = novoApp();
+  const seg = (airline, rbd) => ({ airline, rbd, surface: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(app.inferirCabineItinerario([seg("LA", "W"), seg("LA", "W")]))), { cabine: "Premium Economy", mista: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(app.inferirCabineItinerario([seg("LA", "W"), seg("LA", "J")]))), { cabine: null, mista: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(app.inferirCabineItinerario([seg("LA", "Y"), seg("AM", "R")]))), { cabine: "Econômica", mista: false });
+  assert.equal(app.effectiveCabinMista([seg("AA", "Q"), seg("AA", "R")]), true);
+  assert.equal(app.effectiveCabinMista([{ ...seg("AA", "R"), cabinConfirmed: "Econômica" }, seg("AA", "Q")]), false, "a cabine confirmada no popup manda");
+  app.close();
+});
+
+test("exemplo real da American (ida em Q, volta em R): agora a volta e Executiva, nao Economica", () => {
+  const app = novoApp();
+  const t = bloco("sabre_bag_allowance_direcional_aa.txt");
+  const segs = app.parseItinerary(t, app.detectGDSFromItin(t), app.inferYearFromText(t)).filter((s) => s && !s.surface);
+  assert.deepEqual(Array.from(segs, (s) => s.airline + ":" + s.rbd), ["AA:Q", "AA:Q", "AA:R"]);
+  assert.deepEqual(Array.from(segs, (s) => app.cabinePorRBD(s.rbd, s.airline)), ["Econômica", "Econômica", "Executiva"]);
+  assert.equal(app.inferirCabineItinerario(segs).mista, true);
+  app.close();
+});
+
+// ---- integridade da tabela gerada ----
+test("tabela por cia: letras A-Z, nenhuma letra em duas cabines, codigos de 2 caracteres", () => {
+  const app = novoApp();
+  const tab = tabelaDoApp(app);
+  assert.ok(Object.keys(tab).length >= 30);
+  for (const [cod, c] of Object.entries(tab)) {
+    assert.match(cod, /^[A-Z0-9]{2}$/);
+    assert.deepEqual(Object.keys(c), ["E", "P", "B", "F"], cod);
+    const todas = Object.values(c).join("");
+    assert.match(todas, /^[A-Z]*$/, cod);
+    assert.equal(new Set(todas).size, todas.length, cod + ": letra repetida entre cabines");
+    assert.ok(c.E.length > 0, cod + ": sem Economica");
+    assert.ok("YBMQL".split("").every((l) => !todas.includes(l) || c.E.includes(l)), cod + ": Y/B/M/Q/L fora da Economica");
+  }
+  app.close();
+});
+
+test("tabela por cia: o selo confere (ninguem editou o arquivo gerado a mao) e a data e valida", () => {
+  const app = novoApp();
+  const tab = tabelaDoApp(app);
+  assert.equal(app.eval("CABINE_POR_CIA_SELO"), ger.selo(tab));
+  assert.equal(ger.selo(tab), crypto.createHash("sha256").update(JSON.stringify(tab)).digest("hex").slice(0, 12));
+  assert.match(app.eval("CABINE_POR_CIA_DATA"), /^\d{4}-\d{2}-\d{2}$/);
+  app.close();
+});
+
+test("tabela por cia: tem exatamente os codigos de NOME_PARA_IATA do gerador", () => {
+  const app = novoApp();
+  const esperados = Object.values(ger.NOME_PARA_IATA).flat().sort();
+  assert.deepEqual(Object.keys(tabelaDoApp(app)).sort(), esperados);
+  app.close();
+});
+
+test("rodape mostra de quando e a tabela de cabines", () => {
+  const app = novoApp();
+  assert.match(app.document.getElementById("buildId").textContent, /cabines por cia de \d{2}\/\d{2}\/\d{4}/);
+  app.close();
+});
+
+// ---- gerador (funcoes puras, sem a planilha) ----
+const aba = (...linhas) => linhas;
+
+test("gerador: le a tabela de cabines, ignora a de comandos (depois de SABRE) e junta as letras", () => {
+  const r = ger.extrairCabinesDaAba(aba(
+    ["VOLTAR AO MENU"], ["CABINE", "CLASSES"],
+    ["ECONÔMICA", "Y,B,M, Q"], ["PREMIUMECONOMY", "W,S"], ["BUSINESS", "J,C,D"], ["FIRST", "F,A"],
+    [null], ["SABRE", null, null, "AMADEUS"],
+    ["PREMIUMECONOMYSTANDARD", "WPNCB¥BRRL"],
+  ), "TESTE");
+  assert.deepEqual(r.cabines, { E: "BMQY", P: "SW", B: "CDJ", F: "AF" });
+  assert.deepEqual(r.erros, []);
+});
+
+test("gerador: lista com virgula no inicio e fim, rotulo FIRTS, e variantes de 2 letras ignoradas com aviso", () => {
+  const r = ger.extrairCabinesDaAba(aba(["ECONÔMICA", "Y, B,"], ["PREMIUMECONOMY", ",W,E"], ["FIRTS", "F, FN"]), "T");
+  assert.deepEqual(r.cabines, { E: "BY", P: "EW", B: "", F: "F" });
+  assert.equal(r.firts, true);
+  assert.match(r.avisos.join("|"), /codigos de 2 letras ignorados \(FN\)/);
+});
+
+test("gerador: a mesma letra em duas cabines da mesma cia sai da tabela, com aviso (nao vira palpite errado)", () => {
+  const r = ger.extrairCabinesDaAba(aba(["ECONÔMICA", "Y,N,G"], ["PREMIUMECONOMY", "W,N"], ["BUSINESS", "J,G"]), "IBERIA");
+  assert.deepEqual(r.cabines, { E: "Y", P: "W", B: "J", F: "" });
+  assert.match(r.avisos.join("|"), /IBERIA: letra\(s\) G,N em mais de uma cabine/);
+});
+
+test("gerador: linha de cabine que nao e lista de letras vira aviso, e aba sem nenhuma letra e erro", () => {
+  const a = ger.extrairCabinesDaAba(aba(["ECONÔMICA", "Y,B"], ["BUSINESS", "ver site da cia"]), "X");
+  assert.match(a.avisos.join("|"), /linha "BUSINESS" ignorada/);
+  const b = ger.extrairCabinesDaAba(aba(["TITULO", "nada"]), "VAZIA");
+  assert.match(b.erros.join("|"), /nenhuma letra/);
+});
+
+test("gerador: aba de cia nova (sem codigo IATA) e erro; aba que sumiu e aviso; MENU e ignorado", () => {
+  const ok = aba(["ECONÔMICA", "Y"], ["BUSINESS", "J"]);
+  const r = ger.montarTabela({ "MENU": aba(["x"]), "LATAM": ok, "CIA NOVA": ok });
+  assert.match(r.erros.join("|"), /aba "CIA NOVA" nao esta em NOME_PARA_IATA/);
+  assert.ok(r.tabela.LA && r.tabela.JJ, "LATAM vale para todos os codigos dela");
+  assert.match(r.avisos.join("|"), /nao tem mais a aba "AZUL"/);
+});
+
+test("gerador: correcao explicita de rotulo da United (linha FIRTS = Executiva) aparece como aviso", () => {
+  const r = ger.montarTabela({ "UNITED": aba(["ECONÔMICA", "W ,S ,XN ,Y"], ["PREMIUMECONOMY", "O ,A ,R"], ["FIRTS", "IN ,J ,C ,D ,Z ,P ,I"]) });
+  assert.deepEqual(r.tabela.UA, { E: "SWY", P: "AOR", B: "CDIJPZ", F: "" });
+  assert.match(r.avisos.join("|"), /UNITED: linha "FIRTS" tratada como cabine B por correcao explicita/);
+});
+
+test("gerador: o arquivo gerado e JS valido, devolve a mesma tabela e o selo bate; diferencas apontam o que mudou", () => {
+  const tab = { AA: { E: "BY", P: "W", B: "J", F: "F" }, "4M": { E: "Y", P: "", B: "J", F: "" } };
+  const src = ger.montarArquivo(tab, { fonteHash: "abc123", data: "2026-11-30" });
+  const lido = new Function(src + "\nreturn { t: CABINE_POR_CIA, selo: CABINE_POR_CIA_SELO, data: CABINE_POR_CIA_DATA };")();
+  assert.deepEqual(lido.t, tab);
+  assert.equal(lido.selo, ger.selo(tab));
+  assert.equal(lido.data, "2026-11-30");
+  const nova = { AA: { E: "BYW", P: "", B: "J", F: "F" }, UA: { E: "Y", P: "", B: "J", F: "" } };
+  const d = ger.diferencas(tab, nova);
+  assert.ok(d.includes('~ AA E: "BY" -> "BYW"'));
+  assert.ok(d.includes('~ AA P: "W" -> ""'));
+  assert.ok(d.includes("+ UA: cia nova na tabela"));
+  assert.ok(d.includes("- 4M: saiu da tabela"));
+});
