@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="dd0eeff" />
+  <meta name="build" content="b499ce6" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -569,6 +569,22 @@
       margin-top:16px;
     }
 
+    /* ── Aviso: o que a cia mandatária oferece ───────────────────────────── */
+
+    .facModal{max-width:560px}
+    #btnFacilidades[hidden]{display:none}
+    .facTitulo{font-size:14px; margin-bottom:4px}
+    .facCod{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:10px; background:var(--surface-2); border:1px solid var(--line); font-size:11px; color:var(--ink-2)}
+    .facMeta{font-size:12px; color:var(--ink-2); line-height:1.4; margin:2px 0}
+    .facAviso{font-size:12px; color:var(--warn); background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:6px; padding:6px 8px; margin:6px 0}
+    .facLista{list-style:none; margin:10px 0 8px; padding:0}
+    .facLista li{padding:7px 0; border-bottom:1px solid var(--line); font-size:13px; line-height:1.4}
+    .facLista li:last-child{border-bottom:none}
+    .facLista b{display:block; color:var(--brand)}
+    .facLista span{color:var(--ink)}
+    .facVazio{font-size:13px; margin:10px 0; color:var(--ink)}
+    .facFonte{font-size:11px; color:var(--ink-3); margin-top:6px}
+
     /* ── Indicadores de valor ────────────────────────────────────────────── */
 
     .kpis{
@@ -907,6 +923,11 @@
               <label for="fldLOC">Localizador</label>
               <input id="fldLOC" placeholder="Ex.: AY9RIP" />
             </div>
+            <div class="field">
+              <label for="fldMandataria">Cia mandatária</label>
+              <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
+              <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
+            </div>
           </div>
           <div class="hint" id="fxHint">
             Aplicado somente ao RC. A tarifa permanece conforme o equivalente em BRL informado pelo GDS.
@@ -1034,6 +1055,7 @@
           <div class="btnrow actionBar">
             <button id="btnBuild" type="button">Gerar prévia</button>
             <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
+            <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
             <button id="btnClear" class="ghost" type="button">Limpar</button>
           </div>
 
@@ -1054,7 +1076,17 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build dd0eeff</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build b499ce6</div>
+
+<dialog id="facilidadesModal" class="cabinModal facModal">
+  <form method="dialog">
+    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia mandatária oferece</h3>
+    <div id="facilidadesModalBody"></div>
+    <div class="cabinModalActions">
+      <button type="submit" value="ciente" id="facilidadesCiente">Ciente</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="cabinModal" class="cabinModal">
   <form method="dialog">
@@ -1658,6 +1690,54 @@ const CABINE_POR_CIA = {
   XL: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
 };
 const CABINE_POR_CIA_SELO = "0d4e8b3f2f8b";
+// [22-core-dados-facilidades] O que cada companhia oferece (ADVP, tarifa 24h, fare match, ...) e como pedir.
+// GERADO por ferramentas/gerar-facilidades.cjs a partir de facilidades-cias.xlsx (central-procedimentos). NAO edite
+// a mao: rode o gerador (o teste confere o selo abaixo). n = nome da aba; f = so as facilidades com "Sim" (texto do
+// procedimento); f:null = cia sem nada preenchido. Contatos das cias NAO entram aqui.
+// Fonte: facilidades-cias.xlsx (sha256 e7aba53ecb8f) - planilha de 2026-11-30
+const FACILIDADES_POR_CIA_DATA = "2026-11-30";
+const FACILIDADES_POR_CIA = {
+  "4C": {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+  "4M": {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+  AA: {"n":"American Airlines","f":{"T24":"Via Sales link, em caso de duvida solicitar via email","CORRECT":"Via Sales Link, em caso de dúvida solicitar via email"}},
+  AC: {"n":"Air Canada","f":{"MULTA":"Via Value Funds (Budget) Acionar o seu gestor","MINSTAY":"Via Value Funds (Budget) Acionar o seu gestor","REDUCAO":"Via e-mail: [e-mail na planilha] - sujeita à disponibilidade e aprovação","T24":"Via Value Funds (Budget) Acionar o seu gestor","FAREMATCH":"Via e-mail: [e-mail na planilha] - é necessário enviar tarifa concorrencia","ADVP":"Via Value Funds (Budget) Acionar o seu gestor","LISTA":"Via e-mail: [e-mail na planilha] - é necessário enviar tarifa concorrencia","ASSENTO":"Via Value Funds (Budget) Acionar o seu gestor","VIP":"Via Value Funds (Budget) Acionar o seu gestor","CORRECT":"Via e-mail: [e-mail na planilha]","EXTENSAO":"Call center poderá avaliar essa possibilidade (caso a caso)"}},
+  AD: {"n":"Azul","f":{"MULTA":"Executiva de contas analisa caso a caso","CORRECT":"Correção de até 3 letras no site B2B","CHANGE":"Alteração de nome mediante carta e documentação"}},
+  AF: {"n":"Air France - KLM","f":{"MULTA":"Via Budget mensal (solicitação no FORMS) - Não aplicável para tarifa light","T24":"Análise via Indoor Sales","LISTA":"Confirmação automática pelo sistema","BAGAGEM":"1peça Via Budget mensal (solicitação no FORMS) - Não aplicável para tarifa light","ASSENTO":"Via Budget mensal (solicitação no FORMS) - Não aplicável para tarifa light","VIP":"Via Budget mensal (solicitação no FORMS) - Á partir da Premium Economy","CORRECT":"Análise via Indoor Sales","CHANGE":"Somente para bilhetes corporate","EXTENSAO":"Análise via Indoor Sales"}},
+  AM: {"n":"Aeroméxico","f":{"REEMBOLSONV":"Mesmo em tarifas não reembolsáveis a AM reembolsa com 5% de multa bilhetes emitidos no Brasil"}},
+  AR: {"n":"Aerolíneas Argentinas","f":{"VIP":"Para pax da cabine Premium nos aerportos com sala VIP própria da AR.","CORRECT":"Enviar para o suporte operacional a solicitação e aguardar as instruções."}},
+  AV: {"n":"Avianca","f":{"CORRECT":"Via Avianca Trade - ver regras na plataforma"}},
+  AZ: {"n":"ITA Airways","f":{"FAREMATCH":"Enviar e-mail para executiva de contas para analise","CORRECT":"Via email Suporte - voo 100% AZ"}},
+  BA: {"n":"British Airways - Iberia","f":{"MULTA":"Somente Iberia (consultar gerencia)","MINSTAY":"Somente Iberia (consultar gerencia)","ADVP":"Somente Iberia (consultar gerencia)","REEMBOLSONV":"Mesmo em tarifas não reembolsáveis"}},
+  CM: {"n":"Copa Airlines","f":{"MULTA":"Via Waiver/Budget - Acionar contato indicado na planilha","MINSTAY":"Via Waiver/Budget - Acionar contato indicado na planilha","T24":"Via Waiver/Budget - Acionar contato indicado na planilha","ADVP":"Via Waiver/Budget - Acionar contato indicado na planilha","BAGAGEM":"Via Waiver/Budget - Acionar contato indicado na planilha","CORRECT":"Através do COPA CONNECT"}},
+  DL: {"n":"Delta","f":{"MULTA":"Entrar em contato com GSS ou solicitar via Delta PRO","MINSTAY":"Entrar em contato com GSS","REDUCAO":"Entrar em contato com GSS","T24":"Entrar em contato com GSS","ADVP":"Entrar em contato com GSS","LISTA":"Confirmar a menor disponível, e tentar troca com GSS","ASSENTO":"Entrar em contato com GSS ou solicitar via Delta PRO","VOUCHER":"Solicitar para executivo de contas, apresentar concorrência","CORRECT":"Entrar em contato com GSS","CHANGE":"Entrar em contado com GSS, taxa USD 100.00 poderá ser isenta"}},
+  DT: {"n":"TAAG","f":{"MULTA":"Comercial analisa caso a caso","T24":"Comercial analisa caso a caso","CORRECT":"Comercial analisa caso a caso"}},
+  EK: {"n":"Emirates","f":{"MULTA":"Via Budget junto ao comercial","FAREMATCH":"Plataforma indidponivel","BAGAGEM":"Via Budget junto ao comercial","ASSENTO":"Via Budget junto ao comercial","VIP":"Via Budget junto ao comercial","CORRECT":"Via email: [e-mail na planilha] - voo 100% EK"}},
+  ET: {"n":"Ethiopian","f":{"CORRECT":"Via email - [e-mail na planilha]"}},
+  G3: {"n":"GOL","f":{"MULTA":"Via GOL experts com o uso de nossa cota - preenchimento FORMS","CORRECT":"Via GOL experts com envio de email - somente agentes autorizados","CHANGE":"Via GOL experts com envio de email - somente agentes autorizados"}},
+  H2: {"n":"SKY Airline","f":{"MULTA":"cota de waiver (verificar regras com os gerentes de atendimento)","BAGAGEM":"sob consulta comercial","ASSENTO":"sob consulta comercial","CORRECT":"Informativo 08sep25","CHANGE":"ver manual para agências no site da SKY"}},
+  IB: {"n":"British Airways - Iberia","f":{"MULTA":"Somente Iberia (consultar gerencia)","MINSTAY":"Somente Iberia (consultar gerencia)","ADVP":"Somente Iberia (consultar gerencia)","REEMBOLSONV":"Mesmo em tarifas não reembolsáveis"}},
+  JA: {"n":"JetSMART","f":{"ASSENTO":"Apenas para CHD quando o adulto acompanhante estiver pago","CORRECT":"Via email - [e-mail na planilha]","CHANGE":"Via email - [e-mail na planilha]"}},
+  JJ: {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+  JL: {"n":"JAL","f":{"VIP":"A utilização vai depender da classe de reserva ou status do passageiro.","CORRECT":"Via e-mail Suporte"}},
+  KE: {"n":"Korean Air","f":{"MULTA":"Análise caso a caso - enviar email para o comercial","LISTA":"Enviar por e-mail para [e-mail na planilha]","CORRECT":"Análise caso a caso - enviar email para o comercial"}},
+  KL: {"n":"Air France - KLM","f":{"MULTA":"Via Budget mensal (solicitação no FORMS) - Não aplicável para tarifa light","T24":"Análise via Indoor Sales","LISTA":"Confirmação automática pelo sistema","BAGAGEM":"1peça Via Budget mensal (solicitação no FORMS) - Não aplicável para tarifa light","ASSENTO":"Via Budget mensal (solicitação no FORMS) - Não aplicável para tarifa light","VIP":"Via Budget mensal (solicitação no FORMS) - Á partir da Premium Economy","CORRECT":"Análise via Indoor Sales","CHANGE":"Somente para bilhetes corporate","EXTENSAO":"Análise via Indoor Sales"}},
+  LA: {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+  LH: {"n":"Lufthansa - Swiss","f":{"MULTA":"Via email Preferencial - Dif Trf. maior ou igual a Multa","MINSTAY":"Sujeito análise do Preferencial","ADVP":"Sujeito análise do Preferencial","LISTA":"Cancelar segmentos não usados até 48h antes do voo","BAGAGEM":"Analise caso a caso - enviar para o comercial","VIP":"Analise caso a caso - enviar para o comercial","CORRECT":"Analise caso a caso - enviar para o comercial"}},
+  LP: {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+  LX: {"n":"Lufthansa - Swiss","f":{"MULTA":"Via email Preferencial - Dif Trf. maior ou igual a Multa","MINSTAY":"Sujeito análise do Preferencial","ADVP":"Sujeito análise do Preferencial","LISTA":"Cancelar segmentos não usados até 48h antes do voo","BAGAGEM":"Analise caso a caso - enviar para o comercial","VIP":"Analise caso a caso - enviar para o comercial","CORRECT":"Analise caso a caso - enviar para o comercial"}},
+  NH: {"n":"ANA","f":{"MULTA":"Via e-mail suporte: Analise somente de morte ou doença","LISTA":"Confirmação automática pelo sistema","CORRECT":"Via e-mail suporte"}},
+  OB: {"n":"Boliviana de Aviación (BoA)","f":{"T24":"Via email suporte","CORRECT":"Via email suporte"}},
+  PZ: {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+  QR: {"n":"Qatar Airways","f":null},
+  SA: {"n":"South African Airways","f":null},
+  TK: {"n":"Turkish Airlines","f":{"REDUCAO":"somente tentativa via inserção em lista de espera HL","LISTA":"Via e-mail [e-mail na planilha] na tentiva de confirmação","CORRECT":"Via email suporte"}},
+  TP: {"n":"TAP Air Portugal","f":{"MULTA":"Waiver comercial analise com executivo de contas","T24":"Caso a Caso (máscara tem q estar gravado no loc)","ADVP":"Caso a caso comercial analise","LISTA":"Automatico no gds","CORRECT":"email reservas.brasil"}},
+  UA: {"n":"United","f":{"MULTA":"Via Jetstream (enviar e-mail pra o solution center)","T24":"Somente se a PQ estiver gravada (regras no Jetstream)","ADVP":"Via Solution Center - verificar saldo no Jetstream","ASSENTO":"Via Jetstream","VIP":"Via Jetstream","CORRECT":"Via central de reservas - somente voos 100% online","CHANGE":"Via Jetstream"}},
+  UX: {"n":"Air Europa","f":{"MULTA":"Via Executivo de contas - caso a caso","REDUCAO":"enviar a reserva para o suporte para que seja analisada.","VOUCHER":"Depende da solicitação e pra quem seria, analise de autorização à gerência da UX.","CORRECT":"Via e-mail suporte: [e-mail na planilha]"}},
+  WJ: {"n":"JetSMART","f":{"ASSENTO":"Apenas para CHD quando o adulto acompanhante estiver pago","CORRECT":"Via email - [e-mail na planilha]","CHANGE":"Via email - [e-mail na planilha]"}},
+  XL: {"n":"LATAM","f":{"MULTA":"Via Portal Privado.","FAREMATCH":"Via forms - solicitar por aqui","LISTA":"Confirmaçao direto no sistema","BAGAGEM":"Sim - via e-mail para o executivo de contas da LA - Budget Mensal","VOUCHER":"Via forms - solicitar por aqui","CORRECT":"Via portal privado","CHANGE":"Regras aqui","REEMISSAO24":"Regras aqui"}},
+};
+const FACILIDADES_POR_CIA_SELO = "55f16b325959";
 // [30-core-parser-itinerario] NUCLEO: deteccao de GDS e parser de itinerario/passageiros/cabine (puro, sem DOM)
 // Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
 
@@ -2227,6 +2307,92 @@ function effectiveCabinMista(segments){
     if (c) cabines.add(c);
   });
   return cabines.size > 1;
+}
+// [31-core-mandataria] Nucleo: cia mandataria (a que emite o bilhete) e o que ela oferece para a venda
+// Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
+//
+// Regra da mandataria (decidida pelo usuario em 30/11/2026):
+//   1. a cia validadora que o proprio GDS declara ("VALIDATING CARRIER XX"), quando houver;
+//   2. senao, a cia do PRIMEIRO trecho internacional (origem ou destino fora do Brasil), pelo codigo do voo
+//      (code-share: vale a cia do codigo do voo, nao a que opera);
+//   3. itinerario sem trecho internacional: a cia do primeiro trecho.
+// O operador pode corrigir (campo "Cia mandataria"); campo vazio = automatica.
+
+// Aeroportos do Brasil = bloco "Brasil" de IATA_NAMES (20-core-dados.js; o teste confere que sao os mesmos).
+const AEROPORTOS_BRASIL = new Set(("GRU CGH VCP GIG SDU BSB SSA FOR REC BEL MAO CWB POA FLN GYN VIX NAT MCZ AJU THE CGB PVH RBR MCP BVB PMW " +
+  "SLZ JPA MGF LDB UDI CGR IMP CXJ JOI NVT XAP SJK CFB JDO PNZ IOS BPS BZC MOC IPN RAO UBA PPB MAB STM IGU BAU ARU GVR PNB CIZ OAL RGL").split(" "));
+
+// Facilidades mostradas na COTACAO (as que ajudam a vender), na ordem do aviso. As demais facilidades da planilha
+// (multa, correcao/troca de nome, extensao de validade, reembolso nao voado...) ficam nos dados para a Reemissao.
+const FACILIDADES_VENDA = [
+  ["ADVP", "ADVP (advance purchase)"],
+  ["T24", "Tarifa 24h"],
+  ["MINSTAY", "Permanência mínima (min stay)"],
+  ["REDUCAO", "Redução de classe"],
+  ["FAREMATCH", "Fare match"],
+  ["LISTA", "Lista de espera"],
+  ["BAGAGEM", "Bagagem"],
+  ["ASSENTO", "Assento"],
+  ["VIP", "Sala VIP"],
+  ["VOUCHER", "Voucher / desconto"],
+];
+
+function ciaValidadoraDoGds(texto){
+  const m = String(texto || "").match(/VALIDATING\s+CARRIER\s*[-–:]?\s*([A-Z0-9]{2})\b/i);
+  return m ? m[1].toUpperCase() : null;
+}
+
+// Mesma companhia: mesmo codigo, ou codigos que dividem a mesma aba da planilha (ex.: LA e JJ = LATAM).
+function mesmaCia(a, b){
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const ra = Object.prototype.hasOwnProperty.call(FACILIDADES_POR_CIA, a) ? FACILIDADES_POR_CIA[a].n : null;
+  const rb = Object.prototype.hasOwnProperty.call(FACILIDADES_POR_CIA, b) ? FACILIDADES_POR_CIA[b].n : null;
+  return !!ra && ra === rb;
+}
+
+// segs: trechos do parser ({airline, org, dst, surface}); texto: itinerario + mascaras coladas (para achar a validadora).
+function detectarMandataria(segs, texto){
+  const aereos = (segs || []).filter(s => s && !s.surface && s.airline);
+  const estrangeiro = (a) => !!a && !AEROPORTOS_BRASIL.has(a) && Object.prototype.hasOwnProperty.call(IATA_NAMES, a);
+  const primInt = aereos.find(s => estrangeiro(s.org) || estrangeiro(s.dst));
+  const porRegra = primInt ? String(primInt.airline).toUpperCase() : null;
+  const declarada = ciaValidadoraDoGds(texto);
+  const desconhecidos = [];
+  aereos.forEach(s => [s.org, s.dst].forEach(a => {
+    if (a && !AEROPORTOS_BRASIL.has(a) && !Object.prototype.hasOwnProperty.call(IATA_NAMES, a) && desconhecidos.indexOf(a) < 0) desconhecidos.push(a);
+  }));
+  let cia = null, criterio = null;
+  if (declarada) { cia = declarada; criterio = "GDS"; }
+  else if (porRegra) { cia = porRegra; criterio = "INTERNACIONAL"; }
+  else if (aereos.length) { cia = String(aereos[0].airline).toUpperCase(); criterio = "PRIMEIRA"; }
+  return {
+    cia, criterio, declarada, porRegra,
+    divergente: !!(declarada && porRegra && !mesmaCia(declarada, porRegra)),
+    semInternacional: aereos.length > 0 && !primInt,
+    desconhecidos
+  };
+}
+
+// manual = codigo digitado pelo operador (vazio = automatica)
+function mandatariaEfetiva(segs, texto, manual){
+  const auto = detectarMandataria(segs, texto);
+  const m = String(manual || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (m.length === 2) return Object.assign({}, auto, { cia: m, criterio: "MANUAL", automatica: auto.cia });
+  return Object.assign({}, auto, { automatica: auto.cia });
+}
+
+// O que a cia oferece para vender, segundo a planilha de facilidades.
+// estado: "SEM_CIA" (cia fora da planilha) | "SEM_DADOS" (aba sem nada preenchido) | "NENHUMA" (so "Nao" nas facilidades de venda) | "OK"
+function facilidadesDaCia(cod){
+  const c = String(cod || "").toUpperCase();
+  if (!c || !Object.prototype.hasOwnProperty.call(FACILIDADES_POR_CIA, c)) return { cod: c, nome: null, estado: "SEM_CIA", itens: [] };
+  const reg = FACILIDADES_POR_CIA[c];
+  if (reg.f === null) return { cod: c, nome: reg.n, estado: "SEM_DADOS", itens: [] };
+  const itens = FACILIDADES_VENDA
+    .filter(par => Object.prototype.hasOwnProperty.call(reg.f, par[0]))
+    .map(par => ({ chave: par[0], rotulo: par[1], texto: reg.f[par[0]] || "" }));
+  return { cod: c, nome: reg.n, estado: itens.length ? "OK" : "NENHUMA", itens };
 }
 // [40-core-parser-tarifa] NUCLEO: parsers de tarifa (Amadeus/Sabre), impostos, bagagem, separacao de mascaras (puro, sem DOM)
 // Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
@@ -5080,6 +5246,8 @@ $("btnBuild").addEventListener("click", async ()=>{
       ? "Prévia gerada sem avisos"
       : `Prévia gerada com ${totalWarnings === 1 ? "1 aviso" : totalWarnings + " avisos"}`;
     setStatus(resumo, conf !== "HIGH" || totalWarnings > 0);
+    // Aviso obrigatorio ao operador: o que a cia mandataria oferece (so segue com "Ciente"). Falha aqui nao derruba a previa.
+    try{ await avisoFacilidades(); }catch(e){ console.warn("Aviso de facilidades:", e); }
   }
   catch(e){ console.error(e); setStatus("Erro ao gerar", true); showError(e); }
 });
@@ -5175,7 +5343,7 @@ $("btnFetchFX").addEventListener("click", async ()=>{
 $("btnClear").addEventListener("click", ()=>{
   clearTimeout(draftSaveTimer);
   localStorage.removeItem(DRAFT_STORAGE_KEY);
-  ["fldRC","fldMarkup","fldRAV","fldFX","fldAssentosCustom","fldMultaReembolso","fldMultaRemarcacao","fldLOC","fldCondOutro",
+  ["fldRC","fldMarkup","fldRAV","fldFX","fldAssentosCustom","fldMultaReembolso","fldMultaRemarcacao","fldLOC","fldMandataria","fldCondOutro",
    "itin","maskAll","maskADT","maskCHD","maskINF","payLink","bagOvADT","bagOvCHD","bagOvINF"].forEach(id=>{ if($(id)) $(id).value=""; });
   $("maskSplitStatus").textContent = "Aguardando conteúdo";
   $("maskSplitStatus").classList.remove("warn");
@@ -5261,6 +5429,151 @@ if(restoredDraft){
 // Preenchimento automatico do cambio na abertura. Nao lanca e nao bloqueia a tela:
 // em ambiente sem fetch (jsdom nos testes) simplesmente nao faz nada.
 maybeAutofillFx().catch(() => {});
+// [79-ui-facilidades] UI: cia mandataria (campo editavel), aviso obrigatorio "o que a cia oferece" ao gerar a cotacao
+// e botao "Oportunidades da cia" para rever o aviso depois
+// A regra da mandataria e os dados vem do nucleo (31-core-mandataria, 22-core-dados-facilidades).
+// O aviso e SO para o operador: nunca entra no e-mail da agencia.
+
+// Aviso ja reconhecido ("Ciente") para este itinerario + mandataria: nao repete a cada clique em Gerar,
+// mas volta se o itinerario ou a mandataria mudarem.
+let facilidadesCiente = null;
+
+function trechosAereosDaTela(){
+  const t = $("itin").value;
+  return parseItinerary(t, detectGDSFromItin(t), inferYearFromText(t)).filter(s => s && !s.surface);
+}
+function textoDoGdsNaTela(){
+  return ["itin","maskAll","maskADT","maskCHD","maskINF"].map(id => $(id) ? $(id).value : "").join("\n");
+}
+function mandatariaDaTela(){
+  return mandatariaEfetiva(trechosAereosDaTela(), textoDoGdsNaTela(), $("fldMandataria").value);
+}
+
+function dataBR(iso){
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+}
+
+function criterioMandataria(m){
+  if(m.criterio === "GDS") return "O GDS informa esta cia como validadora.";
+  if(m.criterio === "INTERNACIONAL") return "Primeira cia em trecho internacional (o GDS não informa a validadora).";
+  if(m.criterio === "PRIMEIRA") return "Itinerário sem trecho internacional: primeira cia do itinerário.";
+  if(m.criterio === "MANUAL") return "Definida manualmente" + (m.automatica ? " (a automática seria " + m.automatica + ")." : ".");
+  return "";
+}
+
+// HTML do aviso (o mesmo no popup e no painel fixo)
+function facilidadesHtml(m){
+  const fac = facilidadesDaCia(m.cia);
+  const nome = fac.nome || m.cia;     // nome de exibicao vem pronto nos dados (siglas como KLM, ANA)
+  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span> cia mandatária</div>`;
+  h += `<div class="facMeta">${escapeHtml(criterioMandataria(m))}</div>`;
+  if(m.divergente) h += `<div class="facAviso">O GDS informa ${escapeHtml(m.declarada)}, mas a primeira cia em trecho internacional é ${escapeHtml(m.porRegra)}. Confira qual emite.</div>`;
+  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a mandatária está certa.</div>`;
+  if(fac.estado === "OK"){
+    h += `<ul class="facLista">` + fac.itens.map(i =>
+      `<li><b>${escapeHtml(i.rotulo)}</b><span>${i.texto ? escapeHtml(i.texto) : "procedimento não informado na planilha"}</span></li>`).join("") + `</ul>`;
+  } else if(fac.estado === "NENHUMA"){
+    h += `<div class="facVazio">Segundo a planilha, esta cia não tem facilidades de venda.</div>`;
+  } else if(fac.estado === "SEM_DADOS"){
+    h += `<div class="facVazio">Sem facilidades cadastradas para esta cia na planilha.</div>`;
+  } else {
+    h += `<div class="facVazio">Esta cia não consta na planilha de facilidades.</div>`;
+  }
+  h += `<div class="facFonte">Segundo a planilha de facilidades de ${escapeHtml(dataBR(FACILIDADES_POR_CIA_DATA))}.</div>`;
+  return h;
+}
+
+function atualizarHintMandataria(m){
+  const hint = $("hintMandataria"), campo = $("fldMandataria");
+  if(!hint || !campo) return;
+  const auto = m && m.automatica;
+  campo.placeholder = auto || "Automática";
+  if(m && m.criterio === "MANUAL") hint.textContent = "Corrigida manualmente" + (auto ? " (a automática seria " + auto + ")." : ".");
+  else if(m && m.cia) hint.textContent = "Automática: " + m.cia + " (" + criterioMandataria(m).replace(/\.$/, "").replace(/^O GDS informa esta cia como validadora/, "GDS informa a validadora").replace(/^Primeira/, "primeira").replace(/^Itinerário/, "itinerário") + ").";
+  else hint.textContent = "Preencha só para corrigir a automática (código da cia, ex.: AA).";
+}
+
+// Botao "Oportunidades da cia (AF) · 5": reabre o aviso quando o operador quiser rever.
+function rotuloBotaoFacilidades(m){
+  const fac = facilidadesDaCia(m.cia);
+  const resumo = fac.estado === "OK" ? String(fac.itens.length) : (fac.estado === "NENHUMA" ? "nenhuma" : "sem dados");
+  return "Oportunidades da cia (" + m.cia + ") · " + resumo;
+}
+function atualizarBotaoFacilidades(m){
+  const btn = $("btnFacilidades");
+  if(!btn || btn.hidden) return;      // so depois de gerar (renderFacilidades o mostra)
+  if(m && m.cia) btn.textContent = rotuloBotaoFacilidades(m);
+  else btn.hidden = true;
+}
+
+// Atualiza o botao e o campo; devolve a mandataria da tela.
+function renderFacilidades(){
+  const m = mandatariaDaTela();
+  atualizarHintMandataria(m);
+  const btn = $("btnFacilidades");
+  if(m.cia){ btn.hidden = false; btn.textContent = rotuloBotaoFacilidades(m); }
+  else btn.hidden = true;
+  return m;
+}
+
+// obrigatorio = aviso do Gerar (so fecha no "Ciente"); senao e a revisao pelo botao (pode fechar com ESC).
+function abrirDialogoFacilidades(m, obrigatorio){
+  const dlg = $("facilidadesModal");
+  $("facilidadesModalBody").innerHTML = facilidadesHtml(m);
+  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia mandatária oferece" : "O que a cia mandatária oferece";
+  $("facilidadesCiente").textContent = obrigatorio ? "Ciente" : "Fechar";
+  dlg.dataset.obrigatorio = obrigatorio ? "1" : "";
+  if(typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  return dlg;
+}
+
+// Chamado por Gerar prévia depois de montar o e-mail. Obrigatorio: so segue quando o operador clica "Ciente".
+// Sem <dialog>.showModal (navegador antigo, jsdom nos testes) so atualiza o botao.
+async function avisoFacilidades(){
+  const m = renderFacilidades();
+  if(!m.cia) return;
+  const key = $("itin").value + "|" + m.cia;
+  if(facilidadesCiente === key) return;
+  const dlg = $("facilidadesModal");
+  if(!dlg || typeof dlg.showModal !== "function"){ facilidadesCiente = key; return; }
+  await new Promise(resolve => {
+    function onClose(){ dlg.removeEventListener("close", onClose); resolve(); }
+    dlg.addEventListener("close", onClose);
+    abrirDialogoFacilidades(m, true);
+  });
+  facilidadesCiente = key;
+}
+
+$("btnFacilidades").addEventListener("click", ()=>{
+  const m = mandatariaDaTela();
+  if(m.cia) abrirDialogoFacilidades(m, false);
+});
+
+// ESC nao fecha o aviso obrigatorio (so o "Ciente"); na revisao pelo botao, fecha normalmente.
+$("facilidadesModal").addEventListener("cancel", (e)=>{ if($("facilidadesModal").dataset.obrigatorio === "1") e.preventDefault(); });
+
+// Campo da mandataria: so letras/numeros, maiusculo.
+$("fldMandataria").addEventListener("input", (e)=>{
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+});
+
+// Mantem o campo/dica em dia enquanto o operador cola o itinerario (debounce: o parser nao precisa rodar a cada tecla).
+let hintMandatariaTimer = null;
+document.querySelector("main").addEventListener("input", (event)=>{
+  if(!event.target.matches("#itin,#maskAll,#maskADT,#maskCHD,#maskINF,#fldMandataria")) return;
+  clearTimeout(hintMandatariaTimer);
+  hintMandatariaTimer = setTimeout(()=>{ try{ const m = mandatariaDaTela(); atualizarHintMandataria(m); atualizarBotaoFacilidades(m); }catch(e){ /* so a dica */ } }, 300);
+});
+
+$("btnClear").addEventListener("click", ()=>{
+  facilidadesCiente = null;
+  $("fldMandataria").value = "";
+  $("btnFacilidades").hidden = true;
+  atualizarHintMandataria(null);
+});
+
+try{ atualizarHintMandataria(mandatariaDaTela()); }catch(e){ /* tela em branco */ }
 </script>
 </body>
 </html>

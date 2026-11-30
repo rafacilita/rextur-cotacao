@@ -205,6 +205,11 @@
               <label for="fldLOC">Localizador</label>
               <input id="fldLOC" placeholder="Ex.: AY9RIP" />
             </div>
+            <div class="field">
+              <label for="fldMandataria">Cia mandatária</label>
+              <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
+              <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
+            </div>
           </div>
           <div class="hint" id="fxHint">
             Aplicado somente ao RC. A tarifa permanece conforme o equivalente em BRL informado pelo GDS.
@@ -332,6 +337,7 @@
           <div class="btnrow actionBar">
             <button id="btnBuild" type="button">Gerar prévia</button>
             <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
+            <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
             <button id="btnClear" class="ghost" type="button">Limpar</button>
           </div>
 
@@ -353,6 +359,16 @@
 </main>
 
 <div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build __BUILD_ID__</div>
+
+<dialog id="facilidadesModal" class="cabinModal facModal">
+  <form method="dialog">
+    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia mandatária oferece</h3>
+    <div id="facilidadesModalBody"></div>
+    <div class="cabinModalActions">
+      <button type="submit" value="ciente" id="facilidadesCiente">Ciente</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="cabinModal" class="cabinModal">
   <form method="dialog">
