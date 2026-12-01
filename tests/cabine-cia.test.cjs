@@ -38,9 +38,9 @@ test("codigos IATA de uma mesma cia usam a mesma tabela (LATAM: LA, JJ, LP...)",
 
 test("cia conhecida mas letra ambigua na planilha ou fora da tabela dela: sem palpite (nao adivinha)", () => {
   const app = novoApp();
-  // Iberia lista N em Economy e em Premium na propria planilha: fica sem inferencia (a tabela generica diria Economica)
-  assert.equal(app.cabinePorRBD("N"), "Econômica");
-  assert.equal(app.cabinePorRBD("N", "IB"), null);
+  // Air Europa lista F em Economy e em Premium na propria planilha: fica sem inferencia (a tabela generica diria Primeira)
+  assert.equal(app.cabinePorRBD("F"), "Primeira Classe");
+  assert.equal(app.cabinePorRBD("F", "UX"), null);
   assert.equal(app.cabinePorRBD("", "LA"), null);
   assert.equal(app.cabinePorRBD("WW", "LA"), null);
   assert.equal(app.cabinePorRBD("1", "LA"), null);
@@ -83,7 +83,7 @@ test("exemplo real da American (ida em Q, volta em R): agora a volta e Executiva
 test("tabela por cia: letras A-Z, nenhuma letra em duas cabines, codigos de 2 caracteres", () => {
   const app = novoApp();
   const tab = tabelaDoApp(app);
-  assert.ok(Object.keys(tab).length >= 30);
+  assert.ok(Object.keys(tab).length >= 25);
   for (const [cod, c] of Object.entries(tab)) {
     assert.match(cod, /^[A-Z0-9]{2}$/);
     assert.deepEqual(Object.keys(c), ["E", "P", "B", "F"], cod);
@@ -105,10 +105,26 @@ test("tabela por cia: o selo confere (ninguem editou o arquivo gerado a mao) e a
   app.close();
 });
 
-test("tabela por cia: tem exatamente os codigos de NOME_PARA_IATA do gerador", () => {
+test("tabela por cia: codigos com tabela + codigos excluidos (tabela identica a de outra cia) = todos os de NOME_PARA_IATA", () => {
   const app = novoApp();
-  const esperados = Object.values(ger.NOME_PARA_IATA).flat().sort();
-  assert.deepEqual(Object.keys(tabelaDoApp(app)).sort(), esperados);
+  const todos = Object.values(ger.NOME_PARA_IATA).flat().sort();
+  const com = Object.keys(tabelaDoApp(app));
+  const excl = JSON.parse(app.eval("JSON.stringify(CABINE_POR_CIA_EXCLUIDAS)"));
+  assert.deepEqual([...com, ...excl].sort(), todos);
+  assert.equal(com.some((c) => excl.includes(c)), false, "nenhum codigo nos dois");
+  // as seis cias com a mesma tabela, Iberia/ANA e Korean/KLM sao copias suspeitas; Lufthansa/Swiss (mesmo grupo) fica
+  for (const c of ["G3", "H2", "TP", "ET", "DT", "SA", "IB", "NH", "KE", "KL"]) assert.ok(excl.includes(c), c + " deveria estar excluida");
+  for (const c of ["LH", "LX", "LA", "AA", "AF", "DL", "UA", "AM"]) assert.ok(com.includes(c), c + " deveria ter tabela");
+  app.close();
+});
+
+test("cia excluida por tabela suspeita volta a tabela generica (nao usa dado possivelmente copiado)", () => {
+  const app = novoApp();
+  for (const cia of ["G3", "H2", "IB", "NH", "KL"]) {
+    assert.equal(app.cabinePorRBD("J", cia), "Executiva", cia);
+    assert.equal(app.cabinePorRBD("W", cia), null, cia + ": Premium Economy so com tabela confiavel da cia");
+    assert.equal(app.cabinePorRBD("N", cia), "Econômica", cia);
+  }
   app.close();
 });
 
@@ -158,6 +174,18 @@ test("gerador: aba de cia nova (sem codigo IATA) e erro; aba que sumiu e aviso; 
   assert.match(r.erros.join("|"), /aba "CIA NOVA" nao esta em NOME_PARA_IATA/);
   assert.ok(r.tabela.LA && r.tabela.JJ, "LATAM vale para todos os codigos dela");
   assert.match(r.avisos.join("|"), /nao tem mais a aba "AZUL"/);
+});
+
+test("gerador: abas de cias diferentes com a MESMA tabela ficam de fora (copia?); grupo confirmado (Lufthansa/Swiss) fica", () => {
+  const igual = aba(["ECONÔMICA", "Y,B,M"], ["BUSINESS", "J,C"]);
+  const outra = aba(["ECONÔMICA", "Y,B,M,K"], ["BUSINESS", "J,C,D"]);
+  const r = ger.montarTabela({ "GOL": igual, "SKY": igual, "TAP": outra, "LUFTHANSA": igual, "SWISS": igual });
+  assert.deepEqual(Object.keys(r.tabela).sort(), ["TP"].sort(), "so TAP e unica; GOL, SKY e LH/Swiss iguais entre si");
+  assert.match(r.avisos.join("|"), /SUSPEITA: .*GOL.*SKY.*MESMA tabela/);
+  const g = ger.montarTabela({ "LUFTHANSA": igual, "SWISS": igual, "TAP": outra });
+  assert.deepEqual(Object.keys(g.tabela).sort(), ["LH", "LX", "TP"]);
+  assert.deepEqual(g.excluidas, []);
+  assert.deepEqual(r.excluidas, ["G3", "H2", "LH", "LX"]);
 });
 
 test("gerador: correcao explicita de rotulo da United (linha FIRTS = Executiva) aparece como aviso", () => {
