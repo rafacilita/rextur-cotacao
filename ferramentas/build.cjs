@@ -40,10 +40,17 @@ function montar() {
   const foot = ler(manifest.foot);
   const scriptContent = manifest.script.map(ler).join("");
   const comMarcador = head + body + scriptContent + foot;
-  // Id do build: 7 primeiros hex do SHA-256 da fonte com o marcador ainda no lugar. Deterministico
-  // (mesma fonte => mesmo id), entao o --check segue valendo. So aparece no meta e no rodape.
-  const id = crypto.createHash("sha256").update(head + body + foot + scriptContent).digest("hex").slice(0, 7);
+  const id = calcularId(head, body, foot, scriptContent);
   return comMarcador.split("__BUILD_ID__").join(id);
+}
+
+// Id do build: 7 primeiros hex do SHA-256 da fonte com o marcador ainda no lugar. Deterministico (mesma
+// fonte => mesmo id), entao o --check segue valendo. So aparece no meta e no rodape.
+// Fim de linha NAO conta: o mesmo codigo da o mesmo id no checkout do Windows (CRLF) e no GitHub (LF); sem
+// isso o --check falhava em qualquer copia limpa do repositorio.
+function calcularId(head, body, foot, scriptContent) {
+  const lf = (head + body + foot + scriptContent).replace(/\r\n/g, "\n");
+  return crypto.createHash("sha256").update(lf).digest("hex").slice(0, 7);
 }
 
 function main() {
@@ -78,4 +85,5 @@ function main() {
   console.log("Gravado: " + path.relative(RAIZ, destino) + " (" + montado.length + " chars)");
 }
 
-main();
+module.exports = { montar, calcularId };
+if (require.main === module) main();
