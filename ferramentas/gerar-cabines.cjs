@@ -36,7 +36,8 @@ const NOME_PARA_IATA = {
 };
 
 // Correcoes explicitas de rotulo da planilha, por aba: { ABA: { ROTULO: cabine } }. Cada uso vira AVISO no relatorio.
-// UNITED: a linha rotulada "FIRTS" traz J,C,D,Z,P (Polaris = Business), nao First.
+// UNITED: a linha rotulada "FIRTS" traz J,C,D,Z,P,I: tratada como Business (nao First). Dizer so "Business": nem todas as
+// aeronaves da United tem o mesmo produto de cabine executiva, entao nenhum nome de produto entra no codigo, nos avisos nem nos textos.
 const ROTULO_CORRIGIDO = { "UNITED": { "FIRTS": "B" } };
 
 // Correcoes de LETRA confirmadas pelo usuario em 01/12/2026: { ABA: { LETRA: cabine } }. A planilha lista a letra em mais de
