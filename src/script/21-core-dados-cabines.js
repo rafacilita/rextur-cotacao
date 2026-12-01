@@ -29,11 +29,11 @@ const CABINE_POR_CIA = {
   PZ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
   QR: { E:"BEGHKLMNOQSTVWXY", P:"", B:"CDIJPRU", F:"AFZ" },
   TK: { E:"ABEGHLMNOPQSTUVWXY", P:"", B:"CDIJKRZ", F:"" },
-  UA: { E:"BEGHLMNQSTUVWXY", P:"AO", B:"CDIJPZ", F:"" },
-  UX: { E:"ABEGHKLMNPQRSTUVXYZ", P:"", B:"CDIJOW", F:"" },
+  UA: { E:"BEGHKLMNQSTUVWXY", P:"AOR", B:"CDIJPZ", F:"" },
+  UX: { E:"ABEGHKLMNPQRSTUVXYZ", P:"F", B:"CDIJOW", F:"" },
   WJ: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
   XL: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
 };
 // Codigos de cias cuja aba da planilha tem tabela IDENTICA a de outra cia (copia?): sem tabela propria ate confirmar.
 const CABINE_POR_CIA_EXCLUIDAS = ["DT","ET","G3","H2","IB","KE","KL","NH","SA","TP"];
-const CABINE_POR_CIA_SELO = "6a1f55f3f278";
+const CABINE_POR_CIA_SELO = "6ac31d3bd6ba";

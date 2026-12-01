@@ -39,6 +39,11 @@ const NOME_PARA_IATA = {
 // UNITED: a linha rotulada "FIRTS" traz J,C,D,Z,P (Polaris = Business), nao First.
 const ROTULO_CORRIGIDO = { "UNITED": { "FIRTS": "B" } };
 
+// Correcoes de LETRA confirmadas pelo usuario em 01/12/2026: { ABA: { LETRA: cabine } }. A planilha lista a letra em mais de
+// uma cabine da mesma cia (erro dela); vale a cabine confirmada. Cada uso vira AVISO no relatorio.
+//   AIR EUROPA: F = Premium Economy (BK "F" nas tarifas PREMFLEX do GDS);  UNITED: K = Economica, R = Premium Economy.
+const CORRECOES_LETRA = { "AIR EUROPA": { F: "P" }, "UNITED": { K: "E", R: "P" } };
+
 const semAcento = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "");
 const chave = (s) => semAcento(s).toUpperCase().replace(/\s+/g, " ").trim();
 
@@ -56,7 +61,7 @@ function cabineDoRotulo(rotulo) {
 const LISTA_LETRAS = /^[\s,;/.]*[A-Z]{1,2}(?:[\s,;/.]+[A-Z]{1,2})*[\s,;/.]*$/;
 
 // linhas = matriz da aba. Devolve { cabines: {E,P,B,F: "LETRAS"}, avisos: [], erros: [] }
-function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}) {
+function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}, correcoesLetra = {}) {
   const avisos = [], erros = [];
   let firts = false;
   const variantes = new Set();
@@ -79,6 +84,14 @@ function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}) {
     for (const tok of texto.split(/[^A-Z]+/).filter(Boolean)) {
       if (tok.length === 1) letrasPorCabine[cab].add(tok); else variantes.add(tok);
     }
+  }
+  // Correcao confirmada de letra: tira a letra de todas as cabines e a fixa na confirmada (so se a planilha a traz).
+  for (const [letra, cabCerta] of Object.entries(correcoesLetra)) {
+    const onde = CABINES.filter((c) => letrasPorCabine[c].has(letra));
+    if (!onde.length) { avisos.push(`${nomeAba}: correcao da letra ${letra} sem efeito (a planilha nao a traz mais)`); continue; }
+    for (const c of CABINES) letrasPorCabine[c].delete(letra);
+    letrasPorCabine[cabCerta].add(letra);
+    avisos.push(`${nomeAba}: letra ${letra} fixada em ${cabCerta} por correcao confirmada (a planilha a lista em ${onde.join(" e ")})`);
   }
   const dono = {}, ambiguas = new Set();
   for (const cab of CABINES) for (const l of letrasPorCabine[cab]) {
@@ -113,7 +126,7 @@ function montarTabela(abas) {
     const codigos = NOME_PARA_IATA[k];
     if (!codigos) { erros.push(`aba "${nome}" nao esta em NOME_PARA_IATA (cia nova? informe o codigo IATA)`); continue; }
     vistos.add(k);
-    const r = extrairCabinesDaAba(linhas, nome, ROTULO_CORRIGIDO[k] || {});
+    const r = extrairCabinesDaAba(linhas, nome, ROTULO_CORRIGIDO[k] || {}, CORRECOES_LETRA[k] || {});
     avisos.push(...r.avisos); erros.push(...r.erros);
     if (r.firts) comFirts.push(nome);
     porAba[k] = { nome, cabines: r.cabines, codigos };
@@ -213,5 +226,5 @@ async function main() {
   }
 }
 
-module.exports = { NOME_PARA_IATA, cabineDoRotulo, extrairCabinesDaAba, montarTabela, montarArquivo, diferencas, selo, chave };
+module.exports = { NOME_PARA_IATA, CORRECOES_LETRA, GRUPOS_IGUAIS_CONFIRMADOS, cabineDoRotulo, extrairCabinesDaAba, montarTabela, montarArquivo, diferencas, selo, chave };
 if (require.main === module) main().catch((e) => { console.error("ERRO:", e.message); process.exit(2); });

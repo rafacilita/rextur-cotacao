@@ -38,9 +38,13 @@ test("codigos IATA de uma mesma cia usam a mesma tabela (LATAM: LA, JJ, LP...)",
 
 test("cia conhecida mas letra ambigua na planilha ou fora da tabela dela: sem palpite (nao adivinha)", () => {
   const app = novoApp();
-  // Air Europa lista F em Economy e em Premium na propria planilha: fica sem inferencia (a tabela generica diria Primeira)
+  // Correcoes confirmadas pelo usuario (01/12/2026), onde a planilha lista a letra em duas cabines:
+  // Air Europa F = Premium Economy (a tabela generica diria Primeira); United K = Economica, R = Premium Economy.
   assert.equal(app.cabinePorRBD("F"), "Primeira Classe");
-  assert.equal(app.cabinePorRBD("F", "UX"), null);
+  assert.equal(app.cabinePorRBD("F", "UX"), "Premium Economy");
+  assert.equal(app.cabinePorRBD("K", "UA"), "Econômica");
+  assert.equal(app.cabinePorRBD("R", "UA"), "Premium Economy");
+  assert.equal(app.cabinePorRBD("J", "UA"), "Executiva");
   assert.equal(app.cabinePorRBD("", "LA"), null);
   assert.equal(app.cabinePorRBD("WW", "LA"), null);
   assert.equal(app.cabinePorRBD("1", "LA"), null);
@@ -174,6 +178,19 @@ test("gerador: aba de cia nova (sem codigo IATA) e erro; aba que sumiu e aviso; 
   assert.match(r.erros.join("|"), /aba "CIA NOVA" nao esta em NOME_PARA_IATA/);
   assert.ok(r.tabela.LA && r.tabela.JJ, "LATAM vale para todos os codigos dela");
   assert.match(r.avisos.join("|"), /nao tem mais a aba "AZUL"/);
+});
+
+test("gerador: correcao confirmada de letra fixa a letra na cabine certa, com aviso; correcao sem efeito tambem avisa", () => {
+  const rows = aba(["ECONÔMICA", "Y,B,F"], ["PREMIUMECONOMY", "F"], ["BUSINESS", "J,C"]);
+  const r = ger.extrairCabinesDaAba(rows, "AIR EUROPA", {}, { F: "P" });
+  assert.deepEqual(r.cabines, { E: "BY", P: "F", B: "CJ", F: "" });
+  assert.match(r.avisos.join("|"), /letra F fixada em P por correcao confirmada \(a planilha a lista em E e P\)/);
+  // sem a correcao, a letra seria ambigua e sairia da tabela
+  assert.deepEqual(ger.extrairCabinesDaAba(rows, "X").cabines, { E: "BY", P: "", B: "CJ", F: "" });
+  const sem = ger.extrairCabinesDaAba(rows, "X", {}, { Z: "B" });
+  assert.match(sem.avisos.join("|"), /correcao da letra Z sem efeito/);
+  // a regra real do gerador: Air Europa F e United K/R
+  assert.deepEqual(ger.CORRECOES_LETRA, { "AIR EUROPA": { F: "P" }, "UNITED": { K: "E", R: "P" } });
 });
 
 test("gerador: abas de cias diferentes com a MESMA tabela ficam de fora (copia?); grupo confirmado (Lufthansa/Swiss) fica", () => {
