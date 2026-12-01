@@ -143,6 +143,7 @@ function renderQuote(result) {
   const engineIssues = engineIssuesFromQuote(finalQuote);
   renderValidation((validationActivated ? validateQuoteInput() : []).concat(engineIssues));
   renderConfidence(finalQuote);
+  renderIncompleta(finalQuote);       // faixa vermelha quando falta valor/itinerario (80-ui-incompleta)
 }
 
 // Orquestrador: ler tela -> calcular (nucleo, sem DOM) -> escrever tela.
@@ -219,7 +220,9 @@ $("btnBuild").addEventListener("click", async ()=>{
     const resumo = totalWarnings === 0
       ? "Prévia gerada sem avisos"
       : `Prévia gerada com ${totalWarnings === 1 ? "1 aviso" : totalWarnings + " avisos"}`;
-    setStatus(resumo, conf !== "HIGH" || totalWarnings > 0);
+    const faltando = (lastQuote && lastQuote.meta && lastQuote.meta.incompleta) ? lastQuote.meta.incompleta.length : 0;
+    if(faltando) setStatus("Prévia INCOMPLETA: faltam dados (veja a faixa vermelha). Não envie assim.", true);
+    else setStatus(resumo, conf !== "HIGH" || totalWarnings > 0);
     // Aviso obrigatorio ao operador: o que a cia mandataria oferece (so segue com "Ciente"). Falha aqui nao derruba a previa.
     try{ await avisoFacilidades(); }catch(e){ console.warn("Aviso de facilidades:", e); }
   }
@@ -269,6 +272,8 @@ $("btnCopy").addEventListener("click", async ()=>{
   }
   const html = $("preview").dataset.html || $("preview").innerHTML || "";
   if(!html.trim()){ setStatus("Nada pra copiar (gere a prévia)", true); return; }
+  // Cotacao com dados faltando: o operador precisa confirmar de forma explicita (80-ui-incompleta).
+  if(!(await confirmarCopiaIncompleta())){ setStatus("Cópia cancelada: a cotação está incompleta", true); return; }
   try{
     const textFallback = emailPlainText(html);
     if(navigator.clipboard && window.ClipboardItem){

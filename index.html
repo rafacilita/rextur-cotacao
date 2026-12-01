@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="b065e80" />
+  <meta name="build" content="c0ed299" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -569,6 +569,16 @@
       margin-top:16px;
     }
 
+    /* ── Cotação incompleta: faixa vermelha e confirmação ao copiar ──────── */
+
+    .incompletoBanner{margin:0 0 12px; padding:10px 12px; border:1px solid #e3a59d; border-left:4px solid #c0392b; border-radius:8px; background:#fdecea; color:#7a1d10; font-size:13px; line-height:1.45}
+    .incompletoBanner[hidden]{display:none}
+    .incompletoBanner b{display:block; margin-bottom:2px; font-size:14px}
+    .incompletoBanner ul{margin:4px 0 0; padding-left:18px}
+    .incompletoModal{max-width:520px}
+    .incompletoTexto{margin:6px 0; font-size:13px; color:var(--ink)}
+    .incompletoLista{margin:6px 0 10px; padding-left:20px; font-size:13px; color:#7a1d10; font-weight:600}
+
     /* ── Aviso: o que a cia mandatária oferece ───────────────────────────── */
 
     .facModal{max-width:560px}
@@ -1068,6 +1078,7 @@
         <div class="status" id="subjectPill">Assunto: —</div>
       </div>
       <div class="bd">
+        <div id="incompletoBanner" class="incompletoBanner" role="alert" hidden></div>
         <div class="previewWrap">
           <div id="preview" style="padding:14px;"></div>
         </div>
@@ -1076,7 +1087,20 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build b065e80</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build c0ed299</div>
+
+<dialog id="incompletoModal" class="cabinModal incompletoModal">
+  <form method="dialog">
+    <h3>Cotação incompleta: confirmar a cópia?</h3>
+    <p class="incompletoTexto">Esta cotação ainda tem dados faltando, e o e-mail copiado sairia com campos em branco (&mdash;):</p>
+    <ul id="incompletoModalLista" class="incompletoLista"></ul>
+    <p class="incompletoTexto">Corrija e gere a prévia de novo antes de enviar à agência.</p>
+    <div class="cabinModalActions">
+      <button type="submit" value="copiar" class="ghost">Copiar mesmo assim</button>
+      <button type="submit" value="voltar" autofocus>Voltar e corrigir</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="facilidadesModal" class="cabinModal facModal">
   <form method="dialog">
@@ -2785,6 +2809,13 @@ function assignDirectionalBagToSegments(direcionais, airSegs){
   return resultado;
 }
 
+// A copia do terminal as vezes traz so as paginas de continuacao do PQ ("MD«": bagagem, regras, rodape) e perde a
+// primeira, que tem a linha de preco. Sem linha de preco e com esse conteudo, o diagnostico e especifico.
+function sabreSoContinuacao(pricingRaw){
+  const t = String(pricingRaw || "");
+  return /MD\s*«|FARE SOURCE|BAG ALLOWANCE|CARRY ON ALLOWANCE|PRICE-SYSTEM/i.test(t);
+}
+
 function parsePricingSabre(pricingRaw){
   const lines = trimLines(pricingRaw);
   const flat = flatten(pricingRaw).toUpperCase();
@@ -2844,7 +2875,7 @@ function parsePricingSabre(pricingRaw){
     if(m){ return { fareCur:m[1].toUpperCase(), fareAmt:parseAmountAny(m[2]), equivBRL:parseAmountAny(m[3]), taxesBRL:parseAmountAny(m[4]), totalBRL:parseAmountAny(m[5]), bag, bagSegs, fareFamily: fareFamilies[0] || null, fareFamilies, totalSource: "READ_LINE", taxesSource: "READ", taxLinesBRL: null }; }
   }
   const currencyMatch = flat.match(/\b([A-Z]{3})\s*[0-9][0-9.,]*\s+BRL\s*[0-9]/);
-  return {fareCur:currencyMatch ? currencyMatch[1] : null, fareAmt:null, equivBRL:null, taxesBRL:null, totalBRL:null, bag, bagSegs, fareFamily: fareFamilies[0] || null, fareFamilies, totalSource: null, taxesSource: null, taxLinesBRL: null};
+  return {fareCur:currencyMatch ? currencyMatch[1] : null, fareAmt:null, equivBRL:null, taxesBRL:null, totalBRL:null, bag, bagSegs, fareFamily: fareFamilies[0] || null, fareFamilies, totalSource: null, taxesSource: null, taxLinesBRL: null, diagnostico: sabreSoContinuacao(pricingRaw) ? "SO_CONTINUACAO" : null};
 }
 // [50-core-modelo] NUCLEO: QuoteModel e pipeline de regras (moeda, totais, validacoes, confianca) (puro, sem DOM)
 // Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
@@ -2960,6 +2991,8 @@ function cloneQuote(q) {
   // Garante que meta existe (fail-safe: etapas nunca quebram por campo ausente)
   clone.meta = clone.meta || {};
   clone.meta.warnings = [];
+  // O que falta para a cotacao poder ser enviada (valores de um tipo de passageiro, itinerario). Preenchido em applyValidations.
+  clone.meta.incompleta = [];
 
   // Namespace interno: dados entre etapas ficam aqui, nunca em commercial
   clone.meta._engine = {
@@ -3164,7 +3197,9 @@ function applyValidations(q) {
     }
 
     if (pr.fareAmt == null && pr.equivBRL == null) {
-      q.meta.warnings.push(`${type}: tarifa não identificada. Confira a máscara colada.`);
+      q.meta.warnings.push(pr.diagnostico === "SO_CONTINUACAO"
+        ? `${type}: a máscara colada parece ser só a continuação do PQ (páginas "MD«"): falta a primeira página, que tem a linha de preço (tarifa, taxas e total). Copie o PQ desde o início.`
+        : `${type}: tarifa não identificada. Confira a máscara colada.`);
     } else if (pr.fareAmt == null || pr.fareCur == null) {
       // Os valores em BRL foram lidos, mas a moeda da tarifa não. Sem este aviso
       // a cotação seguia para a agência com a coluna de tarifa em branco, sem
@@ -3223,12 +3258,14 @@ function applyValidations(q) {
     return !pr || pr.totalBRL == null;
   }).map(o => o.type);
   if (semValores.length) {
+    semValores.forEach(t => q.meta.incompleta.push(`${t}: sem valores (tarifa, taxas e total)`));
     q.meta.warnings.push(`${semValores.join(', ')}: sem valores. O e-mail sai SEM a linha "Total estimado da cotação" (não é enviada soma parcial). Cole as máscaras que faltam.`);
   }
 
   // Status do segmento: o aviso vai para o operador, nunca para o e-mail do cliente.
   // Precisa rodar aqui dentro para que o aviso conte em warnCount e derrube a confianca.
   const segments = Array.isArray(q.itinerary) ? q.itinerary : [];
+  if (!segments.some(s => s && !s.surface)) q.meta.incompleta.push("Itinerário: nenhum trecho aéreo reconhecido");
   segments.forEach((seg, idx) => {
     if (!seg || seg.surface) return;
     const alert = SEGMENT_STATUS_ALERTS[seg.statusClass];
@@ -5161,6 +5198,7 @@ function renderQuote(result) {
   const engineIssues = engineIssuesFromQuote(finalQuote);
   renderValidation((validationActivated ? validateQuoteInput() : []).concat(engineIssues));
   renderConfidence(finalQuote);
+  renderIncompleta(finalQuote);       // faixa vermelha quando falta valor/itinerario (80-ui-incompleta)
 }
 
 // Orquestrador: ler tela -> calcular (nucleo, sem DOM) -> escrever tela.
@@ -5237,7 +5275,9 @@ $("btnBuild").addEventListener("click", async ()=>{
     const resumo = totalWarnings === 0
       ? "Prévia gerada sem avisos"
       : `Prévia gerada com ${totalWarnings === 1 ? "1 aviso" : totalWarnings + " avisos"}`;
-    setStatus(resumo, conf !== "HIGH" || totalWarnings > 0);
+    const faltando = (lastQuote && lastQuote.meta && lastQuote.meta.incompleta) ? lastQuote.meta.incompleta.length : 0;
+    if(faltando) setStatus("Prévia INCOMPLETA: faltam dados (veja a faixa vermelha). Não envie assim.", true);
+    else setStatus(resumo, conf !== "HIGH" || totalWarnings > 0);
     // Aviso obrigatorio ao operador: o que a cia mandataria oferece (so segue com "Ciente"). Falha aqui nao derruba a previa.
     try{ await avisoFacilidades(); }catch(e){ console.warn("Aviso de facilidades:", e); }
   }
@@ -5287,6 +5327,8 @@ $("btnCopy").addEventListener("click", async ()=>{
   }
   const html = $("preview").dataset.html || $("preview").innerHTML || "";
   if(!html.trim()){ setStatus("Nada pra copiar (gere a prévia)", true); return; }
+  // Cotacao com dados faltando: o operador precisa confirmar de forma explicita (80-ui-incompleta).
+  if(!(await confirmarCopiaIncompleta())){ setStatus("Cópia cancelada: a cotação está incompleta", true); return; }
   try{
     const textFallback = emailPlainText(html);
     if(navigator.clipboard && window.ClipboardItem){
@@ -5566,6 +5608,44 @@ $("btnClear").addEventListener("click", ()=>{
 });
 
 try{ atualizarHintMandataria(mandatariaDaTela()); }catch(e){ /* tela em branco */ }
+// [80-ui-incompleta] UI: cotacao com dados faltando (sem valores, sem itinerario). Faixa vermelha sobre o e-mail e confirmacao ao
+// copiar. O motor (50-core-modelo) lista o que falta em quote.meta.incompleta; aqui so se mostra e se pede confirmacao.
+// Nada disso entra no e-mail: e so para o operador.
+
+function incompletaDaTela(){
+  const q = window._lastQuote;
+  return (q && q.meta && Array.isArray(q.meta.incompleta)) ? q.meta.incompleta : [];
+}
+
+function renderIncompleta(quote){
+  const banner = $("incompletoBanner");
+  if(!banner) return;
+  const lista = (quote && quote.meta && Array.isArray(quote.meta.incompleta)) ? quote.meta.incompleta : [];
+  if(!lista.length){ banner.hidden = true; banner.innerHTML = ""; return; }
+  banner.innerHTML = `<b>Cotação INCOMPLETA: não envie assim</b>O e-mail abaixo está com campos em branco. Veja os avisos e complete antes de enviar:` +
+    `<ul>${lista.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>`;
+  banner.hidden = false;
+}
+
+// true = pode copiar. Cotacao completa: sempre. Incompleta: so se o operador confirmar "Copiar mesmo assim".
+// Sem <dialog>.showModal (navegador antigo) cai no confirm() do navegador.
+async function confirmarCopiaIncompleta(){
+  const lista = incompletaDaTela();
+  if(!lista.length) return true;
+  const dlg = $("incompletoModal");
+  if(!dlg || typeof dlg.showModal !== "function"){
+    return window.confirm("Cotação incompleta:\n- " + lista.join("\n- ") + "\n\nCopiar mesmo assim?") === true;
+  }
+  $("incompletoModalLista").innerHTML = lista.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+  dlg.returnValue = "";
+  return new Promise(resolve => {
+    function onClose(){ dlg.removeEventListener("close", onClose); resolve(dlg.returnValue === "copiar"); }
+    dlg.addEventListener("close", onClose);
+    dlg.showModal();
+  });
+}
+
+$("btnClear").addEventListener("click", ()=> renderIncompleta(null));
 </script>
 </body>
 </html>

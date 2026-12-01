@@ -397,6 +397,13 @@ function assignDirectionalBagToSegments(direcionais, airSegs){
   return resultado;
 }
 
+// A copia do terminal as vezes traz so as paginas de continuacao do PQ ("MD«": bagagem, regras, rodape) e perde a
+// primeira, que tem a linha de preco. Sem linha de preco e com esse conteudo, o diagnostico e especifico.
+function sabreSoContinuacao(pricingRaw){
+  const t = String(pricingRaw || "");
+  return /MD\s*«|FARE SOURCE|BAG ALLOWANCE|CARRY ON ALLOWANCE|PRICE-SYSTEM/i.test(t);
+}
+
 function parsePricingSabre(pricingRaw){
   const lines = trimLines(pricingRaw);
   const flat = flatten(pricingRaw).toUpperCase();
@@ -456,5 +463,5 @@ function parsePricingSabre(pricingRaw){
     if(m){ return { fareCur:m[1].toUpperCase(), fareAmt:parseAmountAny(m[2]), equivBRL:parseAmountAny(m[3]), taxesBRL:parseAmountAny(m[4]), totalBRL:parseAmountAny(m[5]), bag, bagSegs, fareFamily: fareFamilies[0] || null, fareFamilies, totalSource: "READ_LINE", taxesSource: "READ", taxLinesBRL: null }; }
   }
   const currencyMatch = flat.match(/\b([A-Z]{3})\s*[0-9][0-9.,]*\s+BRL\s*[0-9]/);
-  return {fareCur:currencyMatch ? currencyMatch[1] : null, fareAmt:null, equivBRL:null, taxesBRL:null, totalBRL:null, bag, bagSegs, fareFamily: fareFamilies[0] || null, fareFamilies, totalSource: null, taxesSource: null, taxLinesBRL: null};
+  return {fareCur:currencyMatch ? currencyMatch[1] : null, fareAmt:null, equivBRL:null, taxesBRL:null, totalBRL:null, bag, bagSegs, fareFamily: fareFamilies[0] || null, fareFamilies, totalSource: null, taxesSource: null, taxLinesBRL: null, diagnostico: sabreSoContinuacao(pricingRaw) ? "SO_CONTINUACAO" : null};
 }
