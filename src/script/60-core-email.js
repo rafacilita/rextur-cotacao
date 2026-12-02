@@ -327,7 +327,7 @@ function buildEmail(quote) {
                     <td width="${EMAIL_SIMBOLO.w + 14}" valign="middle" style="width:${EMAIL_SIMBOLO.w + 14}px; padding:0 14px 0 0;"><img src="${EMAIL_SIMBOLO.src}" width="${EMAIL_SIMBOLO.w}" height="${EMAIL_SIMBOLO.h}" alt="" style="display:block; border:0; width:${EMAIL_SIMBOLO.w}px; height:${EMAIL_SIMBOLO.h}px;"></td>
                     <td valign="middle">
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt;">
-                        <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; color:${BRAND_LABEL};">RexturAdvance</td></tr>
+                        <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:15px; font-weight:bold; letter-spacing:0.3px; color:${BRAND_LABEL};">RexturAdvance</td></tr>
                         <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold; color:#ffffff; padding-top:3px; padding-bottom:12px;">Cotação INTER &mdash; Nova emissão</td></tr>
                       </table>
                     </td>
