@@ -132,6 +132,8 @@ function renderFxHint(){
   } else {
     hint.textContent = "Aplicado somente ao RC. A tarifa em BRL é a informada pelo GDS.";
   }
+  // o cambio pode mudar sem evento de tela (BCB, CRC): mantem o resumo do grupo Valores em dia
+  if(typeof atualizarResumos === "function") atualizarResumos();
 }
 
 function setFxRate(rate, meta = {}, trackChange = true){

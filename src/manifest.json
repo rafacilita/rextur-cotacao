@@ -21,7 +21,8 @@
     "src/script/77-ui-crc.js",
     "src/script/78-ui-geracao.js",
     "src/script/79-ui-facilidades.js",
-    "src/script/80-ui-incompleta.js"
+    "src/script/80-ui-incompleta.js",
+    "src/script/81-ui-grupos.js"
   ],
   "foot": "src/foot.html"
 }
