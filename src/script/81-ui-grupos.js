@@ -20,7 +20,7 @@ function resumoValores(){
 function opcoesPreenchidas(){
   const out = [];
   if(valorDe("fldLOC")) out.push("LOC " + valorDe("fldLOC"));
-  if(valorDe("fldMandataria")) out.push("Mandatária " + valorDe("fldMandataria"));
+  if(valorDe("fldMandataria")) out.push("Cia " + valorDe("fldMandataria"));
   const pg = [];
   if($("payFaturado").checked) pg.push("Faturado");
   if($("payCartao").checked) pg.push("Cartão " + (valorDe("payParcel") || "1x"));

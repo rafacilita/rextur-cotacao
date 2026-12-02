@@ -35,10 +35,10 @@ function criterioMandataria(m){
 function facilidadesHtml(m){
   const fac = facilidadesDaCia(m.cia);
   const nome = fac.nome || m.cia;     // nome de exibicao vem pronto nos dados (siglas como KLM, ANA)
-  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span> cia mandatária</div>`;
+  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span></div>`;
   h += `<div class="facMeta">${escapeHtml(criterioMandataria(m))}</div>`;
   if(m.divergente) h += `<div class="facAviso">O GDS informa ${escapeHtml(m.declarada)}, mas a primeira cia em trecho internacional é ${escapeHtml(m.porRegra)}. Confira qual emite.</div>`;
-  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a mandatária está certa.</div>`;
+  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a cia está certa.</div>`;
   if(fac.estado === "OK"){
     h += `<ul class="facLista">` + fac.itens.map(i =>
       `<li><b>${escapeHtml(i.rotulo)}</b><span>${i.texto ? escapeHtml(i.texto) : "procedimento não informado na planilha"}</span></li>`).join("") + `</ul>`;
@@ -90,7 +90,7 @@ function renderFacilidades(){
 function abrirDialogoFacilidades(m, obrigatorio){
   const dlg = $("facilidadesModal");
   $("facilidadesModalBody").innerHTML = facilidadesHtml(m);
-  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia mandatária oferece" : "O que a cia mandatária oferece";
+  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia oferece" : "O que a cia oferece";
   $("facilidadesCiente").textContent = obrigatorio ? "Ciente" : "Fechar";
   dlg.dataset.obrigatorio = obrigatorio ? "1" : "";
   if(typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");

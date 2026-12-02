@@ -264,7 +264,7 @@ test("tela: ao gerar abre o aviso obrigatorio da mandataria; depois fica um bota
   btn.click();
   assert.equal(dlg.hasAttribute("open"), true);
   assert.match($(app, "facilidadesModalBody").textContent, /Fare match/);
-  assert.equal($(app, "facilidadesModalTitulo").textContent, "O que a cia mandatária oferece");
+  assert.equal($(app, "facilidadesModalTitulo").textContent, "O que a cia oferece");
   assert.equal($(app, "facilidadesCiente").textContent, "Fechar");
   const esc = new app.Event("cancel", { cancelable: true });
   dlg.dispatchEvent(esc);
@@ -358,4 +358,28 @@ test("tela: o campo aceita so letras e numeros em maiusculo; a correcao manual v
   assert.match($(b, "btnFacilidades").textContent, /^Oportunidades da cia \(DL\) · 7$/);
   assert.equal($(b, "crcMsg").classList.contains("warn"), false, $(b, "crcMsg").textContent);
   a.close(); b.close();
+});
+
+test("a palavra 'mandataria' nao aparece em nenhum texto da tela (so a cia, sem o termo tecnico)", async () => {
+  const visivel = (app) => {
+    const c = app.document.body.cloneNode(true);
+    c.querySelectorAll("script, style").forEach((e) => e.remove());
+    // title/placeholder/data-tip/aria-label tambem sao texto que o operador le
+    const atributos = Array.from(c.querySelectorAll("[title],[placeholder],[data-tip],[aria-label]"), (e) => [e.title, e.getAttribute("placeholder"), e.dataset.tip, e.getAttribute("aria-label")].join(" ")).join(" ");
+    return c.textContent + " " + atributos;
+  };
+  const vazio = novoApp({ dialogo: true });
+  assert.doesNotMatch(visivel(vazio), /mandat/i, "tela em branco");
+  vazio.close();
+  const app = cotacao(novoApp({ dialogo: true }), "amadeus_pnr_simples.txt", { mandataria: "KL" });
+  const dlg = await gerarEEsperarAviso(app);
+  assert.doesNotMatch(visivel(app), /mandat/i, "com o aviso aberto");
+  assert.match($(app, "facilidadesModalBody").textContent, /Air France - KLM\s*KL/, "so o nome da cia e o codigo");
+  dlg.close("ciente");
+  await aguardar(() => !$(app, "btnFacilidades").hidden);
+  $(app, "fldMandataria").value = "AA"; $(app, "fldMandataria").dispatchEvent(new app.Event("input", { bubbles: true }));
+  $(app, "grpOpcoes").open = true;
+  assert.doesNotMatch(visivel(app), /mandat/i, "com o campo preenchido e o resumo do grupo");
+  assert.match($(app, "resumoOpcoes").textContent, /Cia AA/);
+  app.close();
 });

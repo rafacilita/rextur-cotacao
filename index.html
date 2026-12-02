@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="4092909" />
+  <meta name="build" content="d0c6540" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -985,7 +985,7 @@
               <input id="fldLOC" placeholder="Ex.: AY9RIP" />
             </div>
             <div class="field">
-              <label for="fldMandataria">Cia mandatária</label>
+              <label for="fldMandataria">Cia <span class="infoTip" tabindex="0" role="img" aria-label="Cia que emite o bilhete. A calculadora identifica sozinha; preencha só para corrigir." data-tip="Cia que emite o bilhete. A calculadora identifica sozinha; preencha só para corrigir.">ⓘ</span></label>
               <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
               <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
             </div>
@@ -1112,7 +1112,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 4092909</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build d0c6540</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -1129,7 +1129,7 @@
 
 <dialog id="facilidadesModal" class="cabinModal facModal">
   <form method="dialog">
-    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia mandatária oferece</h3>
+    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia oferece</h3>
     <div id="facilidadesModalBody"></div>
     <div class="cabinModalActions">
       <button type="submit" value="ciente" id="facilidadesCiente">Ciente</button>
@@ -5531,10 +5531,10 @@ function criterioMandataria(m){
 function facilidadesHtml(m){
   const fac = facilidadesDaCia(m.cia);
   const nome = fac.nome || m.cia;     // nome de exibicao vem pronto nos dados (siglas como KLM, ANA)
-  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span> cia mandatária</div>`;
+  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span></div>`;
   h += `<div class="facMeta">${escapeHtml(criterioMandataria(m))}</div>`;
   if(m.divergente) h += `<div class="facAviso">O GDS informa ${escapeHtml(m.declarada)}, mas a primeira cia em trecho internacional é ${escapeHtml(m.porRegra)}. Confira qual emite.</div>`;
-  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a mandatária está certa.</div>`;
+  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a cia está certa.</div>`;
   if(fac.estado === "OK"){
     h += `<ul class="facLista">` + fac.itens.map(i =>
       `<li><b>${escapeHtml(i.rotulo)}</b><span>${i.texto ? escapeHtml(i.texto) : "procedimento não informado na planilha"}</span></li>`).join("") + `</ul>`;
@@ -5586,7 +5586,7 @@ function renderFacilidades(){
 function abrirDialogoFacilidades(m, obrigatorio){
   const dlg = $("facilidadesModal");
   $("facilidadesModalBody").innerHTML = facilidadesHtml(m);
-  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia mandatária oferece" : "O que a cia mandatária oferece";
+  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia oferece" : "O que a cia oferece";
   $("facilidadesCiente").textContent = obrigatorio ? "Ciente" : "Fechar";
   dlg.dataset.obrigatorio = obrigatorio ? "1" : "";
   if(typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
@@ -5699,7 +5699,7 @@ function resumoValores(){
 function opcoesPreenchidas(){
   const out = [];
   if(valorDe("fldLOC")) out.push("LOC " + valorDe("fldLOC"));
-  if(valorDe("fldMandataria")) out.push("Mandatária " + valorDe("fldMandataria"));
+  if(valorDe("fldMandataria")) out.push("Cia " + valorDe("fldMandataria"));
   const pg = [];
   if($("payFaturado").checked) pg.push("Faturado");
   if($("payCartao").checked) pg.push("Cartão " + (valorDe("payParcel") || "1x"));
