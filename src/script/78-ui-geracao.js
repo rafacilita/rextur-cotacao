@@ -249,8 +249,13 @@ function emailPlainText(html){
     const isCell = tag === "TD" || tag === "TH";
     const sep = PLAIN_BLOCK_TAGS.test(tag) ? (inCell ? " " : "\n") : "";
     out += sep;
-    if(isCell && node.previousElementSibling) out += " | ";
-    const multiCol = isCell && node.parentElement && node.parentElement.children.length > 1;
+    // So conta coluna a celula COM TEXTO: a celula so com imagem (o simbolo no cabecalho) nao vira " | " nem junta as linhas.
+    const comTexto = (c) => !!c.textContent.trim();
+    const irmas = isCell && node.parentElement ? Array.from(node.parentElement.children) : [];
+    let antesComTexto = false;
+    for(const c of irmas){ if(c === node) break; if(comTexto(c)) antesComTexto = true; }
+    if(isCell && antesComTexto) out += " | ";
+    const multiCol = isCell && irmas.filter(comTexto).length > 1;
     node.childNodes.forEach(c => walk(c, inCell || multiCol));
     out += sep;
   };

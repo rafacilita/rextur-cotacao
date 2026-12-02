@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="d0c6540" />
+  <meta name="build" content="fffef4c" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1112,7 +1112,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build d0c6540</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build fffef4c</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -3548,6 +3548,10 @@ function computeQuote(inputs) {
   const finalQuote = applyRules(quote);
   return { gds, finalQuote, cabineFill, bagOverrideShow };
 }
+// [59-core-email-simbolo] Simbolo da RA (branco, fundo transparente) embutido no cabecalho do e-mail da Cotacao.
+// GERADO por ferramentas/gerar-simbolo-email.cjs a partir de ferramentas/assets/simbolo-ra-branco-128.png. NAO edite a mao.
+// Imagem de origem: 115x128px, 5502 bytes. No e-mail aparece a 52x58 (alta densidade).
+const EMAIL_SIMBOLO = { w: 52, h: 58, src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHMAAACACAMAAAAPm6ZjAAAC+lBMVEX///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8VN6D4AAAA/XRSTlMAAgEDBAUGDipVgaOtr6SFYCsPCAoRO5je9/z9+/b53zQMH4jn+uRwBy+6/vGOE8b49e3m8IIZuemdUigcGCVHmu9eDb0Q0t0sCSNA26ESisILZ+xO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" };
 // [60-core-email] NUCLEO: montagem do e-mail/HTML de saida (puro, sem DOM)
 // Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
 
@@ -3591,11 +3595,14 @@ function buildEmail(quote) {
   // Paleta do documento, igual a do app (ver :root em <style>), para a cotação
   // na tela e o e-mail enviado lerem como o mesmo produto.
   //
-  // BRAND é o navy do logo RexturAdvance; as quatro cores do laço aparecem
-  // apenas no filete sob o cabeçalho. Alerta e atenção seguem em vermelho e
-  // âmbar de propósito: são sinais de estado e não podem virar cor de marca,
-  // senão a agência perde a leitura de risco.
-  const BRAND   = "#002554";
+  // BRAND é o roxo do e-mail (decisão do usuário em 02/12/2026; antes era o azul-marinho
+  // #002554 do logo): pinta o cabeçalho e as barras de seção. As quatro cores do laço
+  // aparecem no filete sob o cabeçalho (o #8c4593 dele fica visível porque é mais claro
+  // que o BRAND). Alerta e atenção seguem em vermelho e âmbar de propósito: são sinais
+  // de estado e não podem virar cor de marca, senão a agência perde a leitura de risco.
+  // O e-mail da Reemissão usa outro roxo (#3b2a6e), de propósito, para diferenciar os dois.
+  const BRAND   = "#5b2d8e";
+  const BRAND_LABEL = "#e3d5f5";   // "RexturAdvance" sobre o roxo
   const SWIRL   = ["#ed458f", "#8c4593", "#04a8db", "#f2a75e"];
   const LINE    = "#d7dee7";
   const SECTION = "#f3f5f8";
@@ -3870,8 +3877,15 @@ function buildEmail(quote) {
             <tr>
               <td bgcolor="${BRAND}" style="background-color:${BRAND}; padding:14px 16px 2px 16px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; width:100%; mso-table-lspace:0pt; mso-table-rspace:0pt;">
-                  <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; color:#c9d6e8;">RexturAdvance</td></tr>
-                  <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold; color:#ffffff; padding-top:3px; padding-bottom:12px;">Cotação INTER &mdash; Nova emissão</td></tr>
+                  <tr>
+                    <td width="${EMAIL_SIMBOLO.w + 14}" valign="middle" style="width:${EMAIL_SIMBOLO.w + 14}px; padding:0 14px 0 0;"><img src="${EMAIL_SIMBOLO.src}" width="${EMAIL_SIMBOLO.w}" height="${EMAIL_SIMBOLO.h}" alt="" style="display:block; border:0; width:${EMAIL_SIMBOLO.w}px; height:${EMAIL_SIMBOLO.h}px;"></td>
+                    <td valign="middle">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt;">
+                        <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; color:${BRAND_LABEL};">RexturAdvance</td></tr>
+                        <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold; color:#ffffff; padding-top:3px; padding-bottom:12px;">Cotação INTER &mdash; Nova emissão</td></tr>
+                      </table>
+                    </td>
+                  </tr>
                 </table>
               </td>
             </tr>
@@ -5335,8 +5349,13 @@ function emailPlainText(html){
     const isCell = tag === "TD" || tag === "TH";
     const sep = PLAIN_BLOCK_TAGS.test(tag) ? (inCell ? " " : "\n") : "";
     out += sep;
-    if(isCell && node.previousElementSibling) out += " | ";
-    const multiCol = isCell && node.parentElement && node.parentElement.children.length > 1;
+    // So conta coluna a celula COM TEXTO: a celula so com imagem (o simbolo no cabecalho) nao vira " | " nem junta as linhas.
+    const comTexto = (c) => !!c.textContent.trim();
+    const irmas = isCell && node.parentElement ? Array.from(node.parentElement.children) : [];
+    let antesComTexto = false;
+    for(const c of irmas){ if(c === node) break; if(comTexto(c)) antesComTexto = true; }
+    if(isCell && antesComTexto) out += " | ";
+    const multiCol = isCell && irmas.filter(comTexto).length > 1;
     node.childNodes.forEach(c => walk(c, inCell || multiCol));
     out += sep;
   };
