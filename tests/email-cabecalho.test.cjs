@@ -28,9 +28,10 @@ test("cabecalho: fundo roxo #5b2d8e, rotulo em lilas e o azul-marinho antigo nao
   const { app, email } = gerar();
   assert.match(email, /<td bgcolor="#5b2d8e" style="background-color:#5b2d8e;/);
   assert.match(email, /color:#e3d5f5;">RexturAdvance</);
-  // o nome da marca nao pode ser discreto (era 11px; pedido do usuario em 02/12/2026): pelo menos 15px, menor que o titulo (17px)
+  // o nome da marca nao pode ser discreto (era 11px; o usuario escolheu a opcao B em 02/12/2026): 17px, do tamanho do titulo,
+  // mas em lilas (o titulo e branco), entao os dois nao competem
   const tamanhoMarca = Number(email.match(/font-size:(\d+)px; font-weight:bold; letter-spacing:0\.3px; color:#e3d5f5;">RexturAdvance</)[1]);
-  assert.ok(tamanhoMarca >= 15 && tamanhoMarca < 17, "tamanho da marca: " + tamanhoMarca);
+  assert.equal(tamanhoMarca, 17, "tamanho da marca: " + tamanhoMarca);
   assert.match(email, /font-size:17px; font-weight:bold; color:#ffffff; padding-top:3px; padding-bottom:12px;">Cotação INTER/);
   assert.equal(/#002554/i.test(email), false, "sobrou azul-marinho no e-mail");
   assert.equal(/#c9d6e8/i.test(email), false, "sobrou o azul-claro do rotulo");
