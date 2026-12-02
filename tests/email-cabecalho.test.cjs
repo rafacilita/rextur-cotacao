@@ -55,19 +55,62 @@ test("cabecalho: simbolo da RA embutido (data URI PNG), com tamanho fixo e alt v
   app.close();
 });
 
+// Decodifica um PNG 8 bits RGB (tipo 2) ou paleta (tipo 3) sem entrelacamento -> { w, h, pixel(x, y) = [r, g, b] }.
+// So o que o teste precisa (sem dependencia nova). Recusa PNG com canal alfa.
+function decodificarPng(buf) {
+  const zlib = require("node:zlib");
+  assert.equal(buf.readUInt32BE(0), 0x89504e47, "nao e PNG");
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20), prof = buf[24], tipo = buf[25], entrelac = buf[28];
+  assert.equal(prof, 8); assert.equal(entrelac, 0);
+  assert.ok(tipo === 2 || tipo === 3, "PNG com canal alfa ou cinza (tipo " + tipo + "): o Outlook descarta a transparencia");
+  let pos = 8, idat = [], plte = null, trns = false;
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos), nome = buf.toString("ascii", pos + 4, pos + 8), dados = buf.subarray(pos + 8, pos + 8 + len);
+    if (nome === "IDAT") idat.push(dados); else if (nome === "PLTE") plte = dados; else if (nome === "tRNS") trns = true;
+    pos += 12 + len;
+  }
+  assert.equal(trns, false, "PNG com bloco tRNS (transparencia)");
+  const bruto = zlib.inflateSync(Buffer.concat(idat));
+  const bpp = tipo === 2 ? 3 : 1, linha = w * bpp;
+  const px = Buffer.alloc(h * linha);
+  for (let y = 0; y < h; y++) {
+    const filtro = bruto[y * (linha + 1)];
+    for (let i = 0; i < linha; i++) {
+      const x = bruto[y * (linha + 1) + 1 + i];
+      const a = i >= bpp ? px[y * linha + i - bpp] : 0, b = y > 0 ? px[(y - 1) * linha + i] : 0, c = i >= bpp && y > 0 ? px[(y - 1) * linha + i - bpp] : 0;
+      let v;
+      if (filtro === 0) v = x; else if (filtro === 1) v = x + a; else if (filtro === 2) v = x + b; else if (filtro === 3) v = x + ((a + b) >> 1);
+      else { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v = x + (pa <= pb && pa <= pc ? a : (pb <= pc ? b : c)); }
+      px[y * linha + i] = v & 255;
+    }
+  }
+  const pixel = (x, y) => tipo === 2 ? [px[y * linha + x * 3], px[y * linha + x * 3 + 1], px[y * linha + x * 3 + 2]] : [plte[px[y * linha + x] * 3], plte[px[y * linha + x] * 3 + 1], plte[px[y * linha + x] * 3 + 2]];
+  return { w, h, pixel };
+}
+
 test("o simbolo embutido e exatamente o arquivo ferramentas/assets (travado) e o arquivo gerado esta em dia", () => {
   const app = novoApp();
-  const png = readFileSync(join(root, "ferramentas", "assets", "simbolo-ra-branco-128.png"));
+  const png = readFileSync(join(root, "ferramentas", "assets", "simbolo-ra-sobre-roxo-128.png"));
   const src = app.eval("EMAIL_SIMBOLO.src");
   assert.equal(src, "data:image/png;base64," + png.toString("base64"));
-  assert.ok(png.length < 8000, "o simbolo pesa " + png.length + " bytes");
-  // PNG 115x128 COM transparencia: RGBA (6), cinza+alfa (4) ou paleta (3) com bloco tRNS
-  assert.equal(png.readUInt32BE(16), 115); assert.equal(png.readUInt32BE(20), 128);
-  const tipoCor = png[25];
-  assert.ok(tipoCor === 6 || tipoCor === 4 || (tipoCor === 3 && png.includes(Buffer.from("tRNS"))), "PNG sem transparencia (tipo de cor " + tipoCor + ")");
+  assert.ok(png.length < 14000, "o simbolo pesa " + png.length + " bytes");
   const out = execFileSync(process.execPath, [join(root, "ferramentas", "gerar-simbolo-email.cjs"), "--check"], { encoding: "utf8" });
   assert.match(out, /OK/);
   app.close();
+});
+
+test("o simbolo e OPACO e traz o roxo do cabecalho dentro: o Outlook descartou a transparencia do PNG anterior (quadrado branco)", () => {
+  const png = readFileSync(join(root, "ferramentas", "assets", "simbolo-ra-sobre-roxo-128.png"));
+  const img = decodificarPng(png);                       // recusa PNG com alfa/tRNS
+  assert.deepEqual([img.w, img.h], [115, 128]);
+  // a cor de fundo da imagem e EXATAMENTE o BRAND do e-mail (senao aparece um retangulo de outro tom no cabecalho)
+  const brand = readFileSync(join(root, "src", "script", "60-core-email.js"), "utf8").match(/const BRAND\s*=\s*"#([0-9a-fA-F]{6})"/)[1];
+  const hex = (p) => p.map((v) => v.toString(16).padStart(2, "0")).join("");
+  for (const [x, y] of [[0, 0], [114, 0], [0, 127], [114, 127], [2, 64]]) assert.equal(hex(img.pixel(x, y)), brand.toLowerCase(), `pixel ${x},${y} deveria ser #${brand}`);
+  // e tem o simbolo: uma boa parte dos pixels e (quase) branca
+  let claros = 0;
+  for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) { const [r, g, b] = img.pixel(x, y); if (r > 230 && g > 230 && b > 230) claros++; }
+  assert.ok(claros > 400, "poucos pixels brancos: " + claros);
 });
 
 test("texto simples ao copiar: o cabecalho continua em duas linhas e a imagem nao entra no texto", () => {
