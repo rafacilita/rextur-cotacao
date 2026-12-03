@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="b149ef6" />
+  <meta name="build" content="b065e80" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1076,7 +1076,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build b149ef6</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build b065e80</div>
 
 <dialog id="facilidadesModal" class="cabinModal facModal">
   <form method="dialog">
@@ -1662,34 +1662,26 @@ const CABINE_POR_CIA = {
   BA: { E:"BGHKLMNOQSVXY", P:"EPTW", B:"CDIJRU", F:"AFZ" },
   CM: { E:"ABEFGHKLMNOQSTUVWXY", P:"", B:"CDIJPRZ", F:"" },
   DL: { E:"BHKLMNOQSVY", P:"ETW", B:"CDIJR", F:"" },
-  DT: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
   EK: { E:"BGKLMQRSTUVXY", P:"ENW", B:"CDHIJOP", F:"AFZ" },
-  ET: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
-  G3: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
-  H2: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
-  IB: { E:"BHKLMQSTUVWXY", P:"E", B:"CDIJPZ", F:"AFO" },
   JA: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
   JJ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
   JL: { E:"BGHKLMNOQSTVYZ", P:"EPRW", B:"CDIJUX", F:"AF" },
-  KE: { E:"BEGHKLMQSTUXY", P:"NPVW", B:"CDIJORZ", F:"AF" },
-  KL: { E:"BEGHKLMQSTUXY", P:"NPVW", B:"CDIJORZ", F:"AF" },
   LA: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
   LH: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"AFO" },
   LP: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
   LX: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"AFO" },
-  NH: { E:"BHKLMQSTUVWXY", P:"E", B:"CDIJPZ", F:"AFO" },
   OB: { E:"ABEGHIKLMNOPQRSTUVWXY", P:"", B:"CDJZ", F:"" },
   PZ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
   QR: { E:"BEGHKLMNOQSTVWXY", P:"", B:"CDIJPRU", F:"AFZ" },
-  SA: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
   TK: { E:"ABEGHLMNOPQSTUVWXY", P:"", B:"CDIJKRZ", F:"" },
-  TP: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
-  UA: { E:"BEGHLMNQSTUVWXY", P:"AO", B:"CDIJPZ", F:"" },
-  UX: { E:"ABEGHKLMNPQRSTUVXYZ", P:"", B:"CDIJOW", F:"" },
+  UA: { E:"BEGHKLMNQSTUVWXY", P:"AOR", B:"CDIJPZ", F:"" },
+  UX: { E:"ABEGHKLMNPQRSTUVXYZ", P:"F", B:"CDIJOW", F:"" },
   WJ: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
   XL: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
 };
-const CABINE_POR_CIA_SELO = "0d4e8b3f2f8b";
+// Codigos de cias cuja aba da planilha tem tabela IDENTICA a de outra cia (copia?): sem tabela propria ate confirmar.
+const CABINE_POR_CIA_EXCLUIDAS = ["DT","ET","G3","H2","IB","KE","KL","NH","SA","TP"];
+const CABINE_POR_CIA_SELO = "6ac31d3bd6ba";
 // [22-core-dados-facilidades] O que cada companhia oferece (ADVP, tarifa 24h, fare match, ...) e como pedir.
 // GERADO por ferramentas/gerar-facilidades.cjs a partir de facilidades-cias.xlsx (central-procedimentos). NAO edite
 // a mao: rode o gerador (o teste confere o selo abaixo). n = nome da aba; f = so as facilidades com "Sim" (texto do

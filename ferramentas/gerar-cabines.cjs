@@ -36,8 +36,14 @@ const NOME_PARA_IATA = {
 };
 
 // Correcoes explicitas de rotulo da planilha, por aba: { ABA: { ROTULO: cabine } }. Cada uso vira AVISO no relatorio.
-// UNITED: a linha rotulada "FIRTS" traz J,C,D,Z,P (Polaris = Business), nao First.
+// UNITED: a linha rotulada "FIRTS" traz J,C,D,Z,P,I: tratada como Business (nao First). Dizer so "Business": nem todas as
+// aeronaves da United tem o mesmo produto de cabine executiva, entao nenhum nome de produto entra no codigo, nos avisos nem nos textos.
 const ROTULO_CORRIGIDO = { "UNITED": { "FIRTS": "B" } };
+
+// Correcoes de LETRA confirmadas pelo usuario em 01/12/2026: { ABA: { LETRA: cabine } }. A planilha lista a letra em mais de
+// uma cabine da mesma cia (erro dela); vale a cabine confirmada. Cada uso vira AVISO no relatorio.
+//   AIR EUROPA: F = Premium Economy (BK "F" nas tarifas PREMFLEX do GDS);  UNITED: K = Economica, R = Premium Economy.
+const CORRECOES_LETRA = { "AIR EUROPA": { F: "P" }, "UNITED": { K: "E", R: "P" } };
 
 const semAcento = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "");
 const chave = (s) => semAcento(s).toUpperCase().replace(/\s+/g, " ").trim();
@@ -56,7 +62,7 @@ function cabineDoRotulo(rotulo) {
 const LISTA_LETRAS = /^[\s,;/.]*[A-Z]{1,2}(?:[\s,;/.]+[A-Z]{1,2})*[\s,;/.]*$/;
 
 // linhas = matriz da aba. Devolve { cabines: {E,P,B,F: "LETRAS"}, avisos: [], erros: [] }
-function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}) {
+function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}, correcoesLetra = {}) {
   const avisos = [], erros = [];
   let firts = false;
   const variantes = new Set();
@@ -80,6 +86,14 @@ function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}) {
       if (tok.length === 1) letrasPorCabine[cab].add(tok); else variantes.add(tok);
     }
   }
+  // Correcao confirmada de letra: tira a letra de todas as cabines e a fixa na confirmada (so se a planilha a traz).
+  for (const [letra, cabCerta] of Object.entries(correcoesLetra)) {
+    const onde = CABINES.filter((c) => letrasPorCabine[c].has(letra));
+    if (!onde.length) { avisos.push(`${nomeAba}: correcao da letra ${letra} sem efeito (a planilha nao a traz mais)`); continue; }
+    for (const c of CABINES) letrasPorCabine[c].delete(letra);
+    letrasPorCabine[cabCerta].add(letra);
+    avisos.push(`${nomeAba}: letra ${letra} fixada em ${cabCerta} por correcao confirmada (a planilha a lista em ${onde.join(" e ")})`);
+  }
   const dono = {}, ambiguas = new Set();
   for (const cab of CABINES) for (const l of letrasPorCabine[cab]) {
     if (dono[l] && dono[l] !== cab) ambiguas.add(l);
@@ -99,8 +113,13 @@ function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}) {
 }
 
 // abas = { nomeDaAba: linhas }. Devolve { tabela (por codigo IATA), avisos, erros }
+// Grupos de abas cuja tabela IDENTICA e esperada (mesmo grupo de companhias, mesmo sistema de classes). Qualquer outra
+// igualdade entre abas diferentes e tratada como COPIA E COLA na planilha: as abas ficam fora da tabela ate o dono
+// da planilha confirmar (ex.: SKY, uma low cost, com a mesma tabela de GOL, TAP e outras, inclusive com Business).
+const GRUPOS_IGUAIS_CONFIRMADOS = [["LUFTHANSA", "SWISS"]];
+
 function montarTabela(abas) {
-  const avisos = [], erros = [], tabela = {};
+  const avisos = [], erros = [], tabela = {}, porAba = {};
   const vistos = new Set(), comFirts = [];
   for (const [nome, linhas] of Object.entries(abas)) {
     const k = chave(nome);
@@ -108,24 +127,38 @@ function montarTabela(abas) {
     const codigos = NOME_PARA_IATA[k];
     if (!codigos) { erros.push(`aba "${nome}" nao esta em NOME_PARA_IATA (cia nova? informe o codigo IATA)`); continue; }
     vistos.add(k);
-    const r = extrairCabinesDaAba(linhas, nome, ROTULO_CORRIGIDO[k] || {});
+    const r = extrairCabinesDaAba(linhas, nome, ROTULO_CORRIGIDO[k] || {}, CORRECOES_LETRA[k] || {});
     avisos.push(...r.avisos); erros.push(...r.erros);
     if (r.firts) comFirts.push(nome);
-    for (const cod of codigos) {
-      if (tabela[cod]) { erros.push(`codigo ${cod} repetido (aba "${nome}")`); continue; }
-      tabela[cod] = r.cabines;
+    porAba[k] = { nome, cabines: r.cabines, codigos };
+  }
+  // Tabelas identicas entre abas diferentes = suspeita de copia e cola: ficam de fora (voltam a tabela generica).
+  const grupos = {};
+  for (const [k, a] of Object.entries(porAba)) (grupos[JSON.stringify([a.cabines.E, a.cabines.P, a.cabines.B, a.cabines.F])] ||= []).push(k);
+  const suspeitas = new Set();
+  for (const ks of Object.values(grupos)) {
+    if (ks.length < 2 || GRUPOS_IGUAIS_CONFIRMADOS.some((g) => ks.every((x) => g.includes(x)))) continue;
+    ks.forEach((x) => suspeitas.add(x));
+    avisos.push(`SUSPEITA: ${ks.join(" = ")} tem a MESMA tabela de cabines (copia na planilha?): fora da tabela ate o dono da planilha confirmar`);
+  }
+  const excluidas = [];
+  for (const [k, a] of Object.entries(porAba)) {
+    for (const cod of a.codigos) {
+      if (suspeitas.has(k)) { excluidas.push(cod); continue; }
+      if (tabela[cod]) { erros.push(`codigo ${cod} repetido (aba "${a.nome}")`); continue; }
+      tabela[cod] = a.cabines;
     }
   }
   if (comFirts.length) avisos.unshift(`rotulo "FIRTS" (erro de digitacao de FIRST) lido como Primeira Classe em ${comFirts.length} abas`);
   for (const k of Object.keys(NOME_PARA_IATA)) if (!vistos.has(k)) avisos.push(`a planilha nao tem mais a aba "${k}" (as cias dela deixam de ter tabela propria)`);
   const ordenada = {};
   for (const cod of Object.keys(tabela).sort()) ordenada[cod] = tabela[cod];
-  return { tabela: ordenada, avisos, erros };
+  return { tabela: ordenada, avisos, erros, excluidas: excluidas.sort() };
 }
 
 const selo = (tabela) => crypto.createHash("sha256").update(JSON.stringify(tabela)).digest("hex").slice(0, 12);
 
-function montarArquivo(tabela, { fonteHash, data }) {
+function montarArquivo(tabela, { fonteHash, data, excluidas = [] }) {
   const linhas = Object.entries(tabela).map(([cod, c]) =>
     `  ${/^\d/.test(cod) ? JSON.stringify(cod) : cod}: { E:${JSON.stringify(c.E)}, P:${JSON.stringify(c.P)}, B:${JSON.stringify(c.B)}, F:${JSON.stringify(c.F)} },`);
   return [
@@ -137,6 +170,8 @@ function montarArquivo(tabela, { fonteHash, data }) {
     "const CABINE_POR_CIA = {",
     ...linhas,
     "};",
+    "// Codigos de cias cuja aba da planilha tem tabela IDENTICA a de outra cia (copia?): sem tabela propria ate confirmar.",
+    `const CABINE_POR_CIA_EXCLUIDAS = ${JSON.stringify(excluidas)};`,
     `const CABINE_POR_CIA_SELO = "${selo(tabela)}";`,
     "",
   ].join("\n");
@@ -176,7 +211,7 @@ async function main() {
   const mt = fs.statSync(xlsx).mtime, p2 = (n) => String(n).padStart(2, "0");
   const data = arg("data") || `${mt.getFullYear()}-${p2(mt.getMonth() + 1)}-${p2(mt.getDate())}`;
 
-  const { tabela, avisos, erros } = montarTabela(abas);
+  const { tabela, avisos, erros, excluidas } = montarTabela(abas);
   console.log(`cias com tabela: ${Object.keys(tabela).length} codigos IATA, de ${nomes.length - 1} abas`);
   const dif = diferencas(lerTabelaExistente(saida), tabela);
   console.log(`\nmudancas em relacao a ${path.relative(RAIZ, saida)}: ${dif.length}`);
@@ -185,12 +220,12 @@ async function main() {
   console.log(`erros: ${erros.length}`); erros.forEach((e) => console.log("  X " + e));
   if (erros.length) { console.error("\nNADA gravado: corrija a planilha ou NOME_PARA_IATA."); process.exit(1); }
   if (args.includes("--escrever")) {
-    fs.writeFileSync(saida, montarArquivo(tabela, { fonteHash, data }));
+    fs.writeFileSync(saida, montarArquivo(tabela, { fonteHash, data, excluidas }));
     console.log("\nGravado: " + saida + "  (rode: node ferramentas/build.cjs)");
   } else {
     console.log("\n(so relatorio; use --escrever para gravar)");
   }
 }
 
-module.exports = { NOME_PARA_IATA, cabineDoRotulo, extrairCabinesDaAba, montarTabela, montarArquivo, diferencas, selo, chave };
+module.exports = { NOME_PARA_IATA, CORRECOES_LETRA, GRUPOS_IGUAIS_CONFIRMADOS, cabineDoRotulo, extrairCabinesDaAba, montarTabela, montarArquivo, diferencas, selo, chave };
 if (require.main === module) main().catch((e) => { console.error("ERRO:", e.message); process.exit(2); });
