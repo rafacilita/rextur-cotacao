@@ -220,6 +220,8 @@ $("btnBuild").addEventListener("click", async ()=>{
       ? "Prévia gerada sem avisos"
       : `Prévia gerada com ${totalWarnings === 1 ? "1 aviso" : totalWarnings + " avisos"}`;
     setStatus(resumo, conf !== "HIGH" || totalWarnings > 0);
+    // Aviso obrigatorio ao operador: o que a cia mandataria oferece (so segue com "Ciente"). Falha aqui nao derruba a previa.
+    try{ await avisoFacilidades(); }catch(e){ console.warn("Aviso de facilidades:", e); }
   }
   catch(e){ console.error(e); setStatus("Erro ao gerar", true); showError(e); }
 });
@@ -315,7 +317,7 @@ $("btnFetchFX").addEventListener("click", async ()=>{
 $("btnClear").addEventListener("click", ()=>{
   clearTimeout(draftSaveTimer);
   localStorage.removeItem(DRAFT_STORAGE_KEY);
-  ["fldRC","fldMarkup","fldRAV","fldFX","fldAssentosCustom","fldMultaReembolso","fldMultaRemarcacao","fldLOC","fldCondOutro",
+  ["fldRC","fldMarkup","fldRAV","fldFX","fldAssentosCustom","fldMultaReembolso","fldMultaRemarcacao","fldLOC","fldMandataria","fldCondOutro",
    "itin","maskAll","maskADT","maskCHD","maskINF","payLink","bagOvADT","bagOvCHD","bagOvINF"].forEach(id=>{ if($(id)) $(id).value=""; });
   $("maskSplitStatus").textContent = "Aguardando conteúdo";
   $("maskSplitStatus").classList.remove("warn");

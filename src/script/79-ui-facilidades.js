@@ -1,0 +1,145 @@
+// [79-ui-facilidades] UI: cia mandataria (campo editavel), aviso obrigatorio "o que a cia oferece" ao gerar a cotacao
+// e botao "Oportunidades da cia" para rever o aviso depois
+// A regra da mandataria e os dados vem do nucleo (31-core-mandataria, 22-core-dados-facilidades).
+// O aviso e SO para o operador: nunca entra no e-mail da agencia.
+
+// Aviso ja reconhecido ("Ciente") para este itinerario + mandataria: nao repete a cada clique em Gerar,
+// mas volta se o itinerario ou a mandataria mudarem.
+let facilidadesCiente = null;
+
+function trechosAereosDaTela(){
+  const t = $("itin").value;
+  return parseItinerary(t, detectGDSFromItin(t), inferYearFromText(t)).filter(s => s && !s.surface);
+}
+function textoDoGdsNaTela(){
+  return ["itin","maskAll","maskADT","maskCHD","maskINF"].map(id => $(id) ? $(id).value : "").join("\n");
+}
+function mandatariaDaTela(){
+  return mandatariaEfetiva(trechosAereosDaTela(), textoDoGdsNaTela(), $("fldMandataria").value);
+}
+
+function dataBR(iso){
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+}
+
+function criterioMandataria(m){
+  if(m.criterio === "GDS") return "O GDS informa esta cia como validadora.";
+  if(m.criterio === "INTERNACIONAL") return "Primeira cia em trecho internacional (o GDS não informa a validadora).";
+  if(m.criterio === "PRIMEIRA") return "Itinerário sem trecho internacional: primeira cia do itinerário.";
+  if(m.criterio === "MANUAL") return "Definida manualmente" + (m.automatica ? " (a automática seria " + m.automatica + ")." : ".");
+  return "";
+}
+
+// HTML do aviso (o mesmo no popup e no painel fixo)
+function facilidadesHtml(m){
+  const fac = facilidadesDaCia(m.cia);
+  const nome = fac.nome || m.cia;     // nome de exibicao vem pronto nos dados (siglas como KLM, ANA)
+  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span> cia mandatária</div>`;
+  h += `<div class="facMeta">${escapeHtml(criterioMandataria(m))}</div>`;
+  if(m.divergente) h += `<div class="facAviso">O GDS informa ${escapeHtml(m.declarada)}, mas a primeira cia em trecho internacional é ${escapeHtml(m.porRegra)}. Confira qual emite.</div>`;
+  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a mandatária está certa.</div>`;
+  if(fac.estado === "OK"){
+    h += `<ul class="facLista">` + fac.itens.map(i =>
+      `<li><b>${escapeHtml(i.rotulo)}</b><span>${i.texto ? escapeHtml(i.texto) : "procedimento não informado na planilha"}</span></li>`).join("") + `</ul>`;
+  } else if(fac.estado === "NENHUMA"){
+    h += `<div class="facVazio">Segundo a planilha, esta cia não tem facilidades de venda.</div>`;
+  } else if(fac.estado === "SEM_DADOS"){
+    h += `<div class="facVazio">Sem facilidades cadastradas para esta cia na planilha.</div>`;
+  } else {
+    h += `<div class="facVazio">Esta cia não consta na planilha de facilidades.</div>`;
+  }
+  h += `<div class="facFonte">Segundo a planilha de facilidades de ${escapeHtml(dataBR(FACILIDADES_POR_CIA_DATA))}.</div>`;
+  return h;
+}
+
+function atualizarHintMandataria(m){
+  const hint = $("hintMandataria"), campo = $("fldMandataria");
+  if(!hint || !campo) return;
+  const auto = m && m.automatica;
+  campo.placeholder = auto || "Automática";
+  if(m && m.criterio === "MANUAL") hint.textContent = "Corrigida manualmente" + (auto ? " (a automática seria " + auto + ")." : ".");
+  else if(m && m.cia) hint.textContent = "Automática: " + m.cia + " (" + criterioMandataria(m).replace(/\.$/, "").replace(/^O GDS informa esta cia como validadora/, "GDS informa a validadora").replace(/^Primeira/, "primeira").replace(/^Itinerário/, "itinerário") + ").";
+  else hint.textContent = "Preencha só para corrigir a automática (código da cia, ex.: AA).";
+}
+
+// Botao "Oportunidades da cia (AF) · 5": reabre o aviso quando o operador quiser rever.
+function rotuloBotaoFacilidades(m){
+  const fac = facilidadesDaCia(m.cia);
+  const resumo = fac.estado === "OK" ? String(fac.itens.length) : (fac.estado === "NENHUMA" ? "nenhuma" : "sem dados");
+  return "Oportunidades da cia (" + m.cia + ") · " + resumo;
+}
+function atualizarBotaoFacilidades(m){
+  const btn = $("btnFacilidades");
+  if(!btn || btn.hidden) return;      // so depois de gerar (renderFacilidades o mostra)
+  if(m && m.cia) btn.textContent = rotuloBotaoFacilidades(m);
+  else btn.hidden = true;
+}
+
+// Atualiza o botao e o campo; devolve a mandataria da tela.
+function renderFacilidades(){
+  const m = mandatariaDaTela();
+  atualizarHintMandataria(m);
+  const btn = $("btnFacilidades");
+  if(m.cia){ btn.hidden = false; btn.textContent = rotuloBotaoFacilidades(m); }
+  else btn.hidden = true;
+  return m;
+}
+
+// obrigatorio = aviso do Gerar (so fecha no "Ciente"); senao e a revisao pelo botao (pode fechar com ESC).
+function abrirDialogoFacilidades(m, obrigatorio){
+  const dlg = $("facilidadesModal");
+  $("facilidadesModalBody").innerHTML = facilidadesHtml(m);
+  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia mandatária oferece" : "O que a cia mandatária oferece";
+  $("facilidadesCiente").textContent = obrigatorio ? "Ciente" : "Fechar";
+  dlg.dataset.obrigatorio = obrigatorio ? "1" : "";
+  if(typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  return dlg;
+}
+
+// Chamado por Gerar prévia depois de montar o e-mail. Obrigatorio: so segue quando o operador clica "Ciente".
+// Sem <dialog>.showModal (navegador antigo, jsdom nos testes) so atualiza o botao.
+async function avisoFacilidades(){
+  const m = renderFacilidades();
+  if(!m.cia) return;
+  const key = $("itin").value + "|" + m.cia;
+  if(facilidadesCiente === key) return;
+  const dlg = $("facilidadesModal");
+  if(!dlg || typeof dlg.showModal !== "function"){ facilidadesCiente = key; return; }
+  await new Promise(resolve => {
+    function onClose(){ dlg.removeEventListener("close", onClose); resolve(); }
+    dlg.addEventListener("close", onClose);
+    abrirDialogoFacilidades(m, true);
+  });
+  facilidadesCiente = key;
+}
+
+$("btnFacilidades").addEventListener("click", ()=>{
+  const m = mandatariaDaTela();
+  if(m.cia) abrirDialogoFacilidades(m, false);
+});
+
+// ESC nao fecha o aviso obrigatorio (so o "Ciente"); na revisao pelo botao, fecha normalmente.
+$("facilidadesModal").addEventListener("cancel", (e)=>{ if($("facilidadesModal").dataset.obrigatorio === "1") e.preventDefault(); });
+
+// Campo da mandataria: so letras/numeros, maiusculo.
+$("fldMandataria").addEventListener("input", (e)=>{
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+});
+
+// Mantem o campo/dica em dia enquanto o operador cola o itinerario (debounce: o parser nao precisa rodar a cada tecla).
+let hintMandatariaTimer = null;
+document.querySelector("main").addEventListener("input", (event)=>{
+  if(!event.target.matches("#itin,#maskAll,#maskADT,#maskCHD,#maskINF,#fldMandataria")) return;
+  clearTimeout(hintMandatariaTimer);
+  hintMandatariaTimer = setTimeout(()=>{ try{ const m = mandatariaDaTela(); atualizarHintMandataria(m); atualizarBotaoFacilidades(m); }catch(e){ /* so a dica */ } }, 300);
+});
+
+$("btnClear").addEventListener("click", ()=>{
+  facilidadesCiente = null;
+  $("fldMandataria").value = "";
+  $("btnFacilidades").hidden = true;
+  atualizarHintMandataria(null);
+});
+
+try{ atualizarHintMandataria(mandatariaDaTela()); }catch(e){ /* tela em branco */ }
