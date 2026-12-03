@@ -156,7 +156,9 @@ test("B: id do build existe (7 hex), bate com meta e rodape, e nao entra no e-ma
   assert.match(meta[1], /^[0-9a-f]{7}$/);
   assert.equal(html.includes("__BUILD_ID__"), false, "marcador nao substituido");
   const app = cotacao({ chd: 1, maskCHD: RAW });
-  assert.equal(app.document.getElementById("buildId").textContent.trim(), "build " + meta[1]);
+  // rodape: id do build + de quando e a tabela de cabines por companhia (dd/mm/aaaa)
+  const [a, m, d] = app.eval("CABINE_POR_CIA_DATA").split("-");
+  assert.equal(app.document.getElementById("buildId").textContent.trim(), "build " + meta[1] + " · cabines por cia de " + d + "/" + m + "/" + a);
   assert.equal(app.document.querySelector('meta[name="build"]').content, meta[1]);
   assert.equal(app.document.getElementById("preview").innerHTML.includes(meta[1]), false);
   assert.equal(app.document.getElementById("preview").dataset.html.includes(meta[1]), false);

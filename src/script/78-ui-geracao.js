@@ -9,7 +9,7 @@ function openCabinModal(airSegs){
     const rows = $("cabinModalRows");
     rows.innerHTML = "";
     airSegs.forEach((s, i) => {
-      const guess = cabinePorRBD(s.rbd) || "Econômica";
+      const guess = cabinePorRBD(s.rbd, s.airline) || "Econômica";
       const row = document.createElement("div");
       row.className = "cabinModalRow";
       row.innerHTML = `
@@ -384,6 +384,13 @@ document.querySelector("main").addEventListener("change", (event)=>{
   markPreviewDirty();
   if(validationActivated) renderValidation(validateQuoteInput());
 });
+
+// Rodape: de quando e a tabela de cabines por companhia (para o operador saber o quanto ela e atual).
+(function(){
+  const el = $("buildId");
+  const m = String(CABINE_POR_CIA_DATA || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(el && m) el.textContent += " · cabines por cia de " + m[3] + "/" + m[2] + "/" + m[1];
+})();
 
 const restoredDraft = restoreDraft();
 if(restoredDraft){

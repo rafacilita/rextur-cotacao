@@ -520,8 +520,20 @@ function equipmentName(code){
   const t = String(code || "").toUpperCase().trim();
   return EQUIPAMENTO[t] || null;
 }
-function cabinePorRBD(rbd){
+// Cabine de uma classe de reserva (RBD). Com a companhia (codigo IATA do voo), usa a tabela DELA
+// (CABINE_POR_CIA, gerada da planilha brand-fare): a mesma letra muda de cabine conforme a cia e so a tabela
+// da cia infere Premium Economy. Cia conhecida mas letra fora da tabela dela (ou ambigua na planilha) = null:
+// nao adivinha. Cia sem tabela, ou sem o codigo: cai na tabela generica e conservadora (CABINE_POR_RBD).
+const CABINE_NOME_POR_CIA = { E:"Econômica", P:"Premium Economy", B:"Executiva", F:"Primeira Classe" };
+function cabinePorRBD(rbd, airline){
   const t = String(rbd || "").toUpperCase().trim();
+  const cod = String(airline || "").toUpperCase().trim();
+  if (cod && Object.prototype.hasOwnProperty.call(CABINE_POR_CIA, cod)) {
+    const tab = CABINE_POR_CIA[cod];
+    if (t.length !== 1) return null;
+    for (const k of ["E", "P", "B", "F"]) if (tab[k].indexOf(t) >= 0) return CABINE_NOME_POR_CIA[k];
+    return null;
+  }
   return CABINE_POR_RBD[t] || null;
 }
 
@@ -534,7 +546,7 @@ function inferirCabineItinerario(segments){
   const cabines = new Set();
   (segments || []).forEach(s => {
     if (!s || s.surface) return;
-    const c = cabinePorRBD(s.rbd);
+    const c = cabinePorRBD(s.rbd, s.airline);
     if (c) cabines.add(c);
   });
   if (cabines.size === 0) return { cabine: null, mista: false };
@@ -551,7 +563,7 @@ function effectiveCabinMista(segments){
   const cabines = new Set();
   (segments || []).forEach(s => {
     if (!s || s.surface) return;
-    const c = s.cabinConfirmed || cabinePorRBD(s.rbd);
+    const c = s.cabinConfirmed || cabinePorRBD(s.rbd, s.airline);
     if (c) cabines.add(c);
   });
   return cabines.size > 1;

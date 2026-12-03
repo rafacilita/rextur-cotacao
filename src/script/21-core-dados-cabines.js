@@ -1,0 +1,47 @@
+// [21-core-dados-cabines] Cabine por classe de reserva (RBD) de cada companhia.
+// GERADO por ferramentas/gerar-cabines.cjs a partir de brand-fare.xlsx (central-procedimentos). NAO edite a mao:
+// rode o gerador (o teste confere o selo abaixo). Cabines: E = Economica, P = Premium Economy, B = Executiva, F = Primeira.
+// Fonte: brand-fare.xlsx (sha256 a9666f19fc5a) - planilha de 2026-11-30
+const CABINE_POR_CIA_DATA = "2026-11-30";
+const CABINE_POR_CIA = {
+  "4C": { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  "4M": { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  AA: { E:"BEGHKLMNOQSTVY", P:"PWX", B:"CDIJRU", F:"AFZ" },
+  AC: { E:"BFGHKLMQSTUVWXY", P:"AENO", B:"CDIJPRZ", F:"" },
+  AD: { E:"ABEFGHKLMNOPQSTUVWXYZ", P:"", B:"CDIJR", F:"" },
+  AF: { E:"BEGHKLMNQRTUVXY", P:"ASW", B:"CDIJOZ", F:"FP" },
+  AM: { E:"ABEGHKLMNPQRSTUVXY", P:"W", B:"CDFIJOZ", F:"" },
+  AR: { E:"ABEGHKLMNPQRTUVXY", P:"SWZ", B:"CDFIJO", F:"" },
+  AV: { E:"ABEHKLMNOPQRSTUVWXYZ", P:"", B:"CDFIJ", F:"" },
+  AZ: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"" },
+  BA: { E:"BGHKLMNOQSVXY", P:"EPTW", B:"CDIJRU", F:"AFZ" },
+  CM: { E:"ABEFGHKLMNOQSTUVWXY", P:"", B:"CDIJPRZ", F:"" },
+  DL: { E:"BHKLMNOQSVY", P:"ETW", B:"CDIJR", F:"" },
+  DT: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  EK: { E:"BGKLMQRSTUVXY", P:"ENW", B:"CDHIJOP", F:"AFZ" },
+  ET: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  G3: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  H2: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  IB: { E:"BHKLMQSTUVWXY", P:"E", B:"CDIJPZ", F:"AFO" },
+  JA: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
+  JJ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  JL: { E:"BGHKLMNOQSTVYZ", P:"EPRW", B:"CDIJUX", F:"AF" },
+  KE: { E:"BEGHKLMQSTUXY", P:"NPVW", B:"CDIJORZ", F:"AF" },
+  KL: { E:"BEGHKLMQSTUXY", P:"NPVW", B:"CDIJORZ", F:"AF" },
+  LA: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  LH: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"AFO" },
+  LP: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  LX: { E:"BHKLMQSTUVWXY", P:"EGNR", B:"CDIJPZ", F:"AFO" },
+  NH: { E:"BHKLMQSTUVWXY", P:"E", B:"CDIJPZ", F:"AFO" },
+  OB: { E:"ABEGHIKLMNOPQRSTUVWXY", P:"", B:"CDJZ", F:"" },
+  PZ: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+  QR: { E:"BEGHKLMNOQSTVWXY", P:"", B:"CDIJPRU", F:"AFZ" },
+  SA: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  TK: { E:"ABEGHLMNOPQSTUVWXY", P:"", B:"CDIJKRZ", F:"" },
+  TP: { E:"BGHKLMNOQRSTUVXY", P:"EW", B:"CDIJZ", F:"AFP" },
+  UA: { E:"BEGHLMNQSTUVWXY", P:"AO", B:"CDIJPZ", F:"" },
+  UX: { E:"ABEGHKLMNPQRSTUVXYZ", P:"", B:"CDIJOW", F:"" },
+  WJ: { E:"ABCDEFGHIJKLMNOPQRSTUVWXZ", P:"", B:"", F:"" },
+  XL: { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
+};
+const CABINE_POR_CIA_SELO = "0d4e8b3f2f8b";
