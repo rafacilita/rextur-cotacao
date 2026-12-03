@@ -1,8 +1,8 @@
 // [21-core-dados-cabines] Cabine por classe de reserva (RBD) de cada companhia.
 // GERADO por ferramentas/gerar-cabines.cjs a partir de brand-fare.xlsx (central-procedimentos). NAO edite a mao:
 // rode o gerador (o teste confere o selo abaixo). Cabines: E = Economica, P = Premium Economy, B = Executiva, F = Primeira.
-// Fonte: brand-fare.xlsx (sha256 a9666f19fc5a) - planilha de 2026-11-30
-const CABINE_POR_CIA_DATA = "2026-11-30";
+// Fonte: brand-fare.xlsx (sha256 7d736be8d7e2) - planilha de 2026-12-03
+const CABINE_POR_CIA_DATA = "2026-12-03";
 const CABINE_POR_CIA = {
   "4C": { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },
   "4M": { E:"ABEGHKLMNOQSTVXY", P:"FPRW", B:"CDIJUZ", F:"" },

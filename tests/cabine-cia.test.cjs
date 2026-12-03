@@ -211,6 +211,12 @@ test("gerador: correcao explicita de rotulo da United (linha FIRTS = Executiva) 
   assert.match(r.avisos.join("|"), /UNITED: linha "FIRTS" tratada como cabine B por correcao explicita/);
 });
 
+test("gerador: United com o rotulo corrigido para FIRST continua tratada como Executiva (decisao do usuario, 03/12/2026)", () => {
+  const r = ger.montarTabela({ "UNITED": aba(["ECONÔMICA", "W ,S ,XN ,Y"], ["PREMIUMECONOMY", "O ,A ,R"], ["FIRST", "IN ,J ,C ,D ,Z ,P ,I"]) });
+  assert.deepEqual(r.tabela.UA, { E: "SWY", P: "AOR", B: "CDIJPZ", F: "" });
+  assert.match(r.avisos.join("|"), /UNITED: linha "FIRST" tratada como cabine B por correcao explicita/);
+});
+
 test("gerador: o arquivo gerado e JS valido, devolve a mesma tabela e o selo bate; diferencas apontam o que mudou", () => {
   const tab = { AA: { E: "BY", P: "W", B: "J", F: "F" }, "4M": { E: "Y", P: "", B: "J", F: "" } };
   const src = ger.montarArquivo(tab, { fonteHash: "abc123", data: "2026-11-30" });
