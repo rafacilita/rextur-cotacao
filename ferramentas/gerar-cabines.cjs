@@ -38,7 +38,8 @@ const NOME_PARA_IATA = {
 // Correcoes explicitas de rotulo da planilha, por aba: { ABA: { ROTULO: cabine } }. Cada uso vira AVISO no relatorio.
 // UNITED: a linha rotulada "FIRTS" traz J,C,D,Z,P,I: tratada como Business (nao First). Dizer so "Business": nem todas as
 // aeronaves da United tem o mesmo produto de cabine executiva, entao nenhum nome de produto entra no codigo, nos avisos nem nos textos.
-const ROTULO_CORRIGIDO = { "UNITED": { "FIRTS": "B" } };
+// A planilha trazia "FIRTS" e foi corrigida para "FIRST" (03/12/2026): o usuario decidiu MANTER Business, entao as duas grafias valem.
+const ROTULO_CORRIGIDO = { "UNITED": { "FIRTS": "B", "FIRST": "B" } };
 
 // Correcoes de LETRA confirmadas pelo usuario em 01/12/2026: { ABA: { LETRA: cabine } }. A planilha lista a letra em mais de
 // uma cabine da mesma cia (erro dela); vale a cabine confirmada. Cada uso vira AVISO no relatorio.
