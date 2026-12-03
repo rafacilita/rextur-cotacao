@@ -1182,8 +1182,8 @@ test("e-mail carrega a identidade da marca", () => {
   app.build();
 
   const html = app.document.getElementById("preview").dataset.html;
-  // Navy do logo no cabecalho.
-  assert.match(html, /#002554/);
+  // Roxo da marca no cabecalho (desde 02/12/2026; antes era o azul-marinho #002554).
+  assert.match(html, /#5b2d8e/);
   // Nome da marca acima do titulo.
   assert.match(html, /RexturAdvance/);
   // Filete com as quatro cores do laco, em celulas solidas que o Outlook aceita.

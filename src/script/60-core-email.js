@@ -41,11 +41,14 @@ function buildEmail(quote) {
   // Paleta do documento, igual a do app (ver :root em <style>), para a cotação
   // na tela e o e-mail enviado lerem como o mesmo produto.
   //
-  // BRAND é o navy do logo RexturAdvance; as quatro cores do laço aparecem
-  // apenas no filete sob o cabeçalho. Alerta e atenção seguem em vermelho e
-  // âmbar de propósito: são sinais de estado e não podem virar cor de marca,
-  // senão a agência perde a leitura de risco.
-  const BRAND   = "#002554";
+  // BRAND é o roxo do e-mail (decisão do usuário em 02/12/2026; antes era o azul-marinho
+  // #002554 do logo): pinta o cabeçalho e as barras de seção. As quatro cores do laço
+  // aparecem no filete sob o cabeçalho (o #8c4593 dele fica visível porque é mais claro
+  // que o BRAND). Alerta e atenção seguem em vermelho e âmbar de propósito: são sinais
+  // de estado e não podem virar cor de marca, senão a agência perde a leitura de risco.
+  // O e-mail da Reemissão usa outro roxo (#3b2a6e), de propósito, para diferenciar os dois.
+  const BRAND   = "#5b2d8e";
+  const BRAND_LABEL = "#e3d5f5";   // "RexturAdvance" sobre o roxo
   const SWIRL   = ["#ed458f", "#8c4593", "#04a8db", "#f2a75e"];
   const LINE    = "#d7dee7";
   const SECTION = "#f3f5f8";
@@ -320,8 +323,15 @@ function buildEmail(quote) {
             <tr>
               <td bgcolor="${BRAND}" style="background-color:${BRAND}; padding:14px 16px 2px 16px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; width:100%; mso-table-lspace:0pt; mso-table-rspace:0pt;">
-                  <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; color:#c9d6e8;">RexturAdvance</td></tr>
-                  <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold; color:#ffffff; padding-top:3px; padding-bottom:12px;">Cotação INTER &mdash; Nova emissão</td></tr>
+                  <tr>
+                    <td width="${EMAIL_SIMBOLO.w + 14}" valign="middle" style="width:${EMAIL_SIMBOLO.w + 14}px; padding:0 14px 0 0;"><img src="${EMAIL_SIMBOLO.src}" width="${EMAIL_SIMBOLO.w}" height="${EMAIL_SIMBOLO.h}" alt="" style="display:block; border:0; width:${EMAIL_SIMBOLO.w}px; height:${EMAIL_SIMBOLO.h}px;"></td>
+                    <td valign="middle">
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt;">
+                        <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold; letter-spacing:0.3px; color:${BRAND_LABEL};">RexturAdvance</td></tr>
+                        <tr><td style="font-family:Arial, Helvetica, sans-serif; font-size:17px; font-weight:bold; color:#ffffff; padding-top:3px; padding-bottom:12px;">Cotação INTER &mdash; Nova emissão</td></tr>
+                      </table>
+                    </td>
+                  </tr>
                 </table>
               </td>
             </tr>
