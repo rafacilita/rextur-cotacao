@@ -110,6 +110,7 @@ test("reabrir um CRC com markup abre Valores (o markup nunca fica escondido)", a
 
 test("erro de validacao num campo recolhido abre o grupo dele; Limpar recolhe tudo", async () => {
   const app = novoApp();
+  $(app, "payFaturado").checked = true;                // pagamento e obrigatorio: so o erro da RAV deve aparecer
   $(app, "fldRAV").value = "150";                      // fora de 0-100: erro no grupo Valores
   assert.equal($(app, "grpValores").open, false);
   $(app, "btnBuild").click();

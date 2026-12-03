@@ -51,6 +51,7 @@ function cotacao(app, { itin, mascara }) {
   app.refreshPaxUI();
   app.setFxRate(5.4321, { source: "BCB" }, false);
   $(app, "fldLOC").value = "XYZ789";
+  $(app, "payFaturado").checked = true;   // forma de pagamento e obrigatoria
   app.eval(`(function(){ const t = $("itin").value;
     const segs = parseItinerary(t, detectGDSFromItin(t), inferYearFromText(t)).filter(s => s && !s.surface);
     cabinConfirmState = { itinText: t, cabins: segs.map(() => "Econômica") };
@@ -61,6 +62,7 @@ function cotacaoDeExemplo(app, nome) {
   const raw = blocos(nome).join("\n\n");
   $(app, "itin").value = raw; $(app, "maskAll").value = raw;
   app.applyCombinedPricingInput({ overwrite: true, announce: false });
+  $(app, "payFaturado").checked = true;   // forma de pagamento e obrigatoria
   for (const t of ["ADT", "CHD", "INF"]) {
     const q = $(app, "q" + t);
     if ($(app, "mask" + t).value.trim() && !(+q.value)) q.value = "1";
