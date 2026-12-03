@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="541ba6b" />
+  <meta name="build" content="ccc5b3c" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -992,7 +992,7 @@
           </div>
 
         <div class="subcard">
-          <h3>Forma de pagamento</h3>
+          <h3>Forma de pagamento <span style="font-weight:400; font-size:12px; opacity:.7;">(obrigatório)</span></h3>
           <div class="switches">
             <label class="chip"><input type="checkbox" id="payFaturado">Faturado</label>
             <label class="chip"><input type="checkbox" id="payCartao">Cartão de crédito</label>
@@ -1112,7 +1112,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 541ba6b</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build ccc5b3c</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -4735,6 +4735,10 @@ function validateQuoteInput(){
   if(qADT + qCHD + qINF <= 0) add("qADT", "Informe pelo menos um passageiro.", "error");
   if(!itin) add("itin", "Cole o itinerário antes de gerar a prévia.", "error");
   else if(detectGDSFromItin(itin) === "—") add("itin", "O formato colado não corresponde a Sabre nem a Amadeus.", "error");
+
+  if(!$("payFaturado").checked && !$("payCartao").checked && !$("payDeposito").checked){
+    add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
+  }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");
   if(qCHD > 0 && !$("maskCHD").value.trim()) add("maskCHD", "A máscara do CHD está vazia.");

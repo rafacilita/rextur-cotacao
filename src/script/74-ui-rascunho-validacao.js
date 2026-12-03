@@ -125,6 +125,10 @@ function validateQuoteInput(){
   if(!itin) add("itin", "Cole o itinerário antes de gerar a prévia.", "error");
   else if(detectGDSFromItin(itin) === "—") add("itin", "O formato colado não corresponde a Sabre nem a Amadeus.", "error");
 
+  if(!$("payFaturado").checked && !$("payCartao").checked && !$("payDeposito").checked){
+    add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
+  }
+
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");
   if(qCHD > 0 && !$("maskCHD").value.trim()) add("maskCHD", "A máscara do CHD está vazia.");
   if(qINF > 0 && !$("maskINF").value.trim()) add("maskINF", "A máscara do INF está vazia.");
