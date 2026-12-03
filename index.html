@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="c0ed299" />
+  <meta name="build" content="d0c6540" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -223,6 +223,7 @@
       border-radius:var(--radius);
       box-shadow:var(--shadow);
       overflow:hidden;
+      overflow:clip;      /* recorta igual, mas nao vira container de rolagem: a barra de botoes (position:sticky) volta a funcionar */
       min-width:0;
     }
     .card .hd{
@@ -569,6 +570,38 @@
       margin-top:16px;
     }
 
+    /* ── Layout limpo: grupos recolhíveis, ⓘ, linha de status, total em destaque ───── */
+
+    .grupo{margin-top:12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-2)}
+    .grupo > summary{cursor:pointer; list-style:none; padding:10px 14px; display:flex; align-items:baseline; gap:6px 12px; flex-wrap:wrap}
+    .grupo > summary::-webkit-details-marker{display:none}
+    .grupo > summary::before{content:"▸"; color:var(--ink-3); font-size:12px; transition:transform .12s}
+    .grupo[open] > summary::before{transform:rotate(90deg)}
+    .grupoTitulo{font-weight:700; font-size:13px; color:var(--ink)}
+    .grupoResumo{font-size:12px; color:var(--ink-2); font-variant-numeric:tabular-nums}
+    .grupo[open] > summary .grupoResumo{display:none}
+    .grupoCorpo{padding:0 14px 14px}
+    .grupoCorpo .subcard{background:var(--surface)}
+    .grupoCorpo > .subcard + .subcard,
+    .grupoCorpo > .row2 + .subcard{margin-top:12px}     /* so os cartoes que empilham; Markup e RAV ficam lado a lado, alinhados */
+
+    .infoTip{position:relative; display:inline-block; margin-left:4px; font-size:13px; font-weight:400; line-height:1; color:var(--ink-3); cursor:help}
+    .infoTip:hover, .infoTip:focus{color:var(--brand); outline:none}
+    .infoTip:hover::after, .infoTip:focus::after{
+      content:attr(data-tip); position:absolute; left:50%; bottom:135%; transform:translateX(-50%);
+      width:max-content; max-width:260px; padding:6px 9px; border-radius:6px;
+      background:var(--ink); color:#fff; font-size:11px; font-weight:400; line-height:1.4; white-space:normal; z-index:30;
+    }
+    .gdsBadge{margin-left:8px; font-size:11px; font-weight:400; color:var(--ink-2)}
+    .gdsBadge b{font-size:11px; color:var(--ink)}
+
+    .crcBlock{margin-bottom:12px}
+    .actionBar .btnrow{margin-top:0}
+    .statusLine{display:flex; gap:4px 12px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; color:var(--ink-2)}
+    .statusLine .status{white-space:normal}
+    .statusLine .status:not(.warn){border:0; background:none; padding:0}
+    .kpiMain .v{font-size:18px; color:var(--brand)}
+
     /* ── Cotação incompleta: faixa vermelha e confirmação ao copiar ──────── */
 
     .incompletoBanner{margin:0 0 12px; padding:10px 12px; border:1px solid #e3a59d; border-left:4px solid #c0392b; border-radius:8px; background:#fdecea; color:#7a1d10; font-size:13px; line-height:1.45}
@@ -599,7 +632,7 @@
 
     .kpis{
       display:grid;
-      grid-template-columns:repeat(4,minmax(0,1fr));
+      grid-template-columns:1.5fr repeat(3,minmax(0,1fr));
       gap:1px;
       margin-top:16px;
       background:var(--line);
@@ -734,25 +767,16 @@
     </div>
     <div class="title">
       <h1>Calculadora de Cotação INTER</h1>
-      <p>Leitura do GDS, revisão e e-mail pronto para a agência.</p>
     </div>
   </div>
 
   <div class="pillrow">
-    <div class="pill" title="Detectado do Itinerário">
-      <span class="dot"></span>
-      <label>GDS:</label>
-      <b id="gdsDetected" style="font-size:12px;">—</b>
-    </div>
-
     <div class="pill">
-      <label for="themeSel">Tema</label>
-      <select id="themeSel">
+      <select id="themeSel" aria-label="Tema" title="Tema">
         <option value="light">Claro</option>
         <option value="dark">Escuro</option>
       </select>
     </div>
-    
   </div>
 </header>
 
@@ -761,10 +785,6 @@
     <section class="card">
       <div class="hd">
         <h2>Cotação</h2>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <div class="status" id="draftPill">Rascunho local</div>
-          <div class="status" id="statusPill" role="status" aria-live="polite">Pronto</div>
-        </div>
       </div>
 
       <div class="bd">
@@ -851,9 +871,8 @@
         <div class="sourceBlock">
           <div class="textareas">
             <div class="field">
-              <label for="itin">Itinerário</label>
+              <label for="itin">Itinerário <span class="gdsBadge" title="Detectado pelo formato do itinerário colado">GDS: <b id="gdsDetected">—</b></span></label>
               <textarea id="itin" placeholder="Cole o itinerário do Sabre ou Amadeus"></textarea>
-              <div class="help">O GDS é identificado pelo formato do itinerário colado.</div>
             </div>
             <div class="field">
               <label>Máscaras por passageiro</label>
@@ -889,7 +908,6 @@
                 </div>
               </div>
 
-              <div class="help">Cole a máscara de cada tipo de passageiro no campo correspondente.</div>
             </div>
           </div>
 
@@ -905,16 +923,17 @@
         <div id="validationSummary" class="validationSummary" role="alert" aria-live="polite"></div>
 
         <div class="kpis">
+          <div class="kpi kpiMain"><div class="k">Total do grupo</div><div class="v" id="kTotal">—</div></div>
           <div class="kpi"><div class="k">Tarifa do ADT</div><div class="v" id="kFare">—</div></div>
           <div class="kpi"><div class="k">Tarifa do grupo</div><div class="v" id="kEquiv">—</div></div>
           <div class="kpi"><div class="k">Taxas do grupo</div><div class="v" id="kTaxes">—</div></div>
-          <div class="kpi"><div class="k">Total do grupo</div><div class="v" id="kTotal">—</div></div>
         </div>
         </div>
 
 
-        <div class="subcard">
-          <h3>Valores e câmbio <span class="tag tagReq">Obrigatório</span></h3>
+        <details class="grupo" id="grpValores">
+          <summary><span class="grupoTitulo">Valores</span><span class="grupoResumo" id="resumoValores"></span></summary>
+          <div class="grupoCorpo">
           <div class="row2">
             <div class="field">
               <label for="fldRC">RC por passageiro (USD)</label>
@@ -928,31 +947,16 @@
               </div>
             </div>
           </div>
-          <div class="row2" style="margin-top:12px;">
-            <div class="field">
-              <label for="fldLOC">Localizador</label>
-              <input id="fldLOC" placeholder="Ex.: AY9RIP" />
-            </div>
-            <div class="field">
-              <label for="fldMandataria">Cia mandatária</label>
-              <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
-              <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
-            </div>
-          </div>
           <div class="hint" id="fxHint">
             Aplicado somente ao RC. A tarifa permanece conforme o equivalente em BRL informado pelo GDS.
           </div>
-        </div>
 
         <div class="row2 adjustPair">
         <div class="subcard internalBlock">
           <h3>Markup <span class="tag tagInternal">Interno · a agência não vê</span></h3>
           <div class="field">
-            <label for="fldMarkup">Markup sobre a tarifa (%)</label>
+            <label for="fldMarkup">Markup sobre a tarifa (%) <span class="infoTip" tabindex="0" role="img" aria-label="Embutido na tarifa; as taxas não mudam." data-tip="Embutido na tarifa; as taxas não mudam.">ⓘ</span></label>
             <input id="fldMarkup" inputmode="decimal" placeholder="Opcional. Ex.: 5" />
-          </div>
-          <div class="hint" id="markupHint">
-            Embutido na tarifa; as taxas não mudam.
           </div>
           <div class="hint" id="markupInfo"></div>
         </div>
@@ -960,21 +964,35 @@
         <div class="subcard agencyBlock">
           <h3>RAV da agência <span class="tag tagAgency">Vai no e-mail</span></h3>
           <div class="field">
-            <label for="fldRAV">RAV (%)</label>
+            <label for="fldRAV">RAV (%) <span class="infoTip" tabindex="0" role="img" aria-label="Sobre a tarifa já com markup; soma no total. Em branco = A definir (fora do e-mail)." data-tip="Sobre a tarifa já com markup; soma no total. Em branco = A definir (fora do e-mail).">ⓘ</span></label>
             <div class="fxControl">
               <input id="fldRAV" inputmode="decimal" placeholder="A definir" />
               <button id="btnRav7" class="secondary" type="button">Sugerir 7% de RAV</button>
             </div>
           </div>
-          <div class="hint" id="ravHint">
-            Sobre a tarifa já com markup; soma no total. Em branco = "A definir" (fora do e-mail).
-          </div>
           <div class="hint" id="ravInfo"></div>
         </div>
         </div>
+          </div>
+        </details>
+
+        <details class="grupo" id="grpOpcoes">
+          <summary><span class="grupoTitulo">Mais opções do e-mail</span><span class="grupoResumo" id="resumoOpcoes"></span></summary>
+          <div class="grupoCorpo">
+          <div class="row2" style="margin-top:0;">
+            <div class="field">
+              <label for="fldLOC">Localizador</label>
+              <input id="fldLOC" placeholder="Ex.: AY9RIP" />
+            </div>
+            <div class="field">
+              <label for="fldMandataria">Cia <span class="infoTip" tabindex="0" role="img" aria-label="Cia que emite o bilhete. A calculadora identifica sozinha; preencha só para corrigir." data-tip="Cia que emite o bilhete. A calculadora identifica sozinha; preencha só para corrigir.">ⓘ</span></label>
+              <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
+              <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
+            </div>
+          </div>
 
         <div class="subcard">
-          <h3>Forma de pagamento <span class="tag">Opcional</span></h3>
+          <h3>Forma de pagamento</h3>
           <div class="switches">
             <label class="chip"><input type="checkbox" id="payFaturado">Faturado</label>
             <label class="chip"><input type="checkbox" id="payCartao">Cartão de crédito</label>
@@ -997,7 +1015,7 @@
         </div>
 
         <div class="subcard">
-          <h3>Condições comerciais <span class="tag">Opcional</span></h3>
+          <h3>Condições comerciais <span class="infoTip" tabindex="0" role="img" aria-label="Campo em branco não entra no e-mail." data-tip="Campo em branco não entra no e-mail.">ⓘ</span></h3>
           <div class="row3">
             <div class="field">
               <label for="fldCabine">Cabine</label>
@@ -1059,14 +1077,21 @@
             </div>
           </div>
 
-          <div class="hint" id="hintOptional">Campo em branco não entra no e-mail.</div>
         </div>
+          </div>
+        </details>
 
-          <div class="btnrow actionBar">
-            <button id="btnBuild" type="button">Gerar prévia</button>
-            <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
-            <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
-            <button id="btnClear" class="ghost" type="button">Limpar</button>
+          <div class="actionBar">
+            <div class="statusLine">
+              <span class="status" id="draftPill">Rascunho local</span>
+              <span class="status" id="statusPill" role="status" aria-live="polite">Pronto</span>
+            </div>
+            <div class="btnrow">
+              <button id="btnBuild" type="button">Gerar prévia</button>
+              <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
+              <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
+              <button id="btnClear" class="ghost" type="button">Limpar</button>
+            </div>
           </div>
 
       </div>
@@ -1087,7 +1112,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build c0ed299</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build d0c6540</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -1104,7 +1129,7 @@
 
 <dialog id="facilidadesModal" class="cabinModal facModal">
   <form method="dialog">
-    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia mandatária oferece</h3>
+    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia oferece</h3>
     <div id="facilidadesModalBody"></div>
     <div class="cabinModalActions">
       <button type="submit" value="ciente" id="facilidadesCiente">Ciente</button>
@@ -4550,6 +4575,8 @@ function renderFxHint(){
   } else {
     hint.textContent = "Aplicado somente ao RC. A tarifa em BRL é a informada pelo GDS.";
   }
+  // o cambio pode mudar sem evento de tela (BCB, CRC): mantem o resumo do grupo Valores em dia
+  if(typeof atualizarResumos === "function") atualizarResumos();
 }
 
 function setFxRate(rate, meta = {}, trackChange = true){
@@ -4672,6 +4699,8 @@ function applyDraftPayload(payload){
   }
   if($("maskAll")) $("maskAll").value = "";
   renderFxHint();
+  // grupos recolhiveis (81): abre o que tem conteudo vindo do rascunho/CRC
+  if(typeof abrirGruposComConteudo === "function") abrirGruposComConteudo();
 }
 
 function clearValidationMarks(){
@@ -4768,6 +4797,8 @@ function renderValidation(issues){
     hasError ? "Revise os campos destacados" : "Confira antes de enviar",
     all.filter(issue => issue.source !== "engine")
   );
+  // grupos recolhiveis (81): um erro/aviso num campo recolhido abre o grupo dele
+  if(typeof abrirGruposComErro === "function") abrirGruposComErro();
   appendBlock(
     "Avisos do motor de cotação. Confira no GDS antes de enviar.",
     all.filter(issue => issue.source === "engine")
@@ -5500,10 +5531,10 @@ function criterioMandataria(m){
 function facilidadesHtml(m){
   const fac = facilidadesDaCia(m.cia);
   const nome = fac.nome || m.cia;     // nome de exibicao vem pronto nos dados (siglas como KLM, ANA)
-  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span> cia mandatária</div>`;
+  let h = `<div class="facTitulo"><b>${escapeHtml(nome)}</b><span class="facCod">${escapeHtml(m.cia)}</span></div>`;
   h += `<div class="facMeta">${escapeHtml(criterioMandataria(m))}</div>`;
   if(m.divergente) h += `<div class="facAviso">O GDS informa ${escapeHtml(m.declarada)}, mas a primeira cia em trecho internacional é ${escapeHtml(m.porRegra)}. Confira qual emite.</div>`;
-  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a mandatária está certa.</div>`;
+  if(m.desconhecidos && m.desconhecidos.length) h += `<div class="facAviso">Aeroporto(s) fora da tabela do app (${escapeHtml(m.desconhecidos.join(", "))}): confira se a cia está certa.</div>`;
   if(fac.estado === "OK"){
     h += `<ul class="facLista">` + fac.itens.map(i =>
       `<li><b>${escapeHtml(i.rotulo)}</b><span>${i.texto ? escapeHtml(i.texto) : "procedimento não informado na planilha"}</span></li>`).join("") + `</ul>`;
@@ -5555,7 +5586,7 @@ function renderFacilidades(){
 function abrirDialogoFacilidades(m, obrigatorio){
   const dlg = $("facilidadesModal");
   $("facilidadesModalBody").innerHTML = facilidadesHtml(m);
-  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia mandatária oferece" : "O que a cia mandatária oferece";
+  $("facilidadesModalTitulo").textContent = obrigatorio ? "Antes de enviar: o que a cia oferece" : "O que a cia oferece";
   $("facilidadesCiente").textContent = obrigatorio ? "Ciente" : "Fechar";
   dlg.dataset.obrigatorio = obrigatorio ? "1" : "";
   if(typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
@@ -5646,6 +5677,84 @@ async function confirmarCopiaIncompleta(){
 }
 
 $("btnClear").addEventListener("click", ()=> renderIncompleta(null));
+// [81-ui-grupos] UI: grupos recolhiveis "Valores" e "Mais opcoes do e-mail". O titulo mostra o que esta preenchido, para
+// nada ficar escondido em silencio (ex.: markup). O grupo abre sozinho quando a cotacao reaberta (rascunho ou CRC) traz
+// conteudo nele ou quando a validacao aponta erro em um campo dele. Nenhum campo mudou de id nem de valor padrao.
+
+// function (nao const): applyDraftPayload (74) chama abrirGruposComConteudo() ja durante o carregamento do rascunho,
+// antes deste arquivo executar; declaracoes de funcao sao hoisted, `const` ainda estaria na zona morta.
+function valorDe(id){ const el = $(id); return el ? String(el.value || "").trim() : ""; }
+
+function resumoValores(){
+  const mk = valorDe("fldMarkup"), rav = valorDe("fldRAV"), rc = valorDe("fldRC"), fx = valorDe("fldFX");
+  return [
+    "Markup " + (mk ? mk + "%" : "—"),
+    "RAV " + (rav ? rav + "%" : "a definir"),
+    "RC " + (rc ? "USD " + rc : "—"),
+    "Câmbio " + (fx || "—")
+  ].join(" · ");
+}
+
+// Campos de "Mais opcoes" que o operador mexeu (padroes ficam de fora: "Incluir a RAV" e o resto em branco)
+function opcoesPreenchidas(){
+  const out = [];
+  if(valorDe("fldLOC")) out.push("LOC " + valorDe("fldLOC"));
+  if(valorDe("fldMandataria")) out.push("Cia " + valorDe("fldMandataria"));
+  const pg = [];
+  if($("payFaturado").checked) pg.push("Faturado");
+  if($("payCartao").checked) pg.push("Cartão " + (valorDe("payParcel") || "1x"));
+  if($("payDeposito").checked) pg.push("Transferência");
+  if(pg.length) out.push(pg.join(" + "));
+  let outros = 0;
+  if(valorDe("fldCondicao") !== "Incluir a RAV") outros++;
+  if(valorDe("fldAssentosMode")) outros++;
+  if(valorDe("fldMultaReembolso")) outros++;
+  if(valorDe("fldMultaRemarcacao")) outros++;
+  if(valorDe("fldOpenTicket")) outros++;
+  if(outros) out.push(outros === 1 ? "1 condição" : outros + " condições");
+  return out;
+}
+
+function resumoOpcoes(){
+  const p = opcoesPreenchidas();
+  return p.length ? p.join(" · ") : "pagamento, condições, localizador (nada preenchido)";
+}
+
+function atualizarResumos(){
+  const a = $("resumoValores"), b = $("resumoOpcoes");
+  if(a) a.textContent = resumoValores();
+  if(b) b.textContent = resumoOpcoes();
+}
+
+// Cambio nao conta: o app o preenche sozinho (BCB) em toda abertura.
+function valoresTemConteudo(){ return !!(valorDe("fldMarkup") || valorDe("fldRAV") || valorDe("fldRC")); }
+function opcoesTemConteudo(){ return opcoesPreenchidas().length > 0; }
+
+// Depois de reabrir rascunho ou CRC: abre o grupo que tem conteudo (nunca fecha um que o operador abriu).
+function abrirGruposComConteudo(){
+  atualizarResumos();
+  if(valoresTemConteudo()) $("grpValores").open = true;
+  if(opcoesTemConteudo()) $("grpOpcoes").open = true;
+}
+
+// Depois da validacao: abre o grupo que tem campo marcado com erro/aviso.
+function abrirGruposComErro(){
+  for(const id of ["grpValores", "grpOpcoes"]){
+    const g = $(id);
+    if(g && g.querySelector(".is-invalid, .is-warning")) g.open = true;
+  }
+}
+
+document.querySelector("main").addEventListener("input", atualizarResumos);
+document.querySelector("main").addEventListener("change", atualizarResumos);
+
+$("btnClear").addEventListener("click", ()=>{
+  $("grpValores").open = false;
+  $("grpOpcoes").open = false;
+  atualizarResumos();
+});
+
+abrirGruposComConteudo();     // a tela abre com o rascunho ja restaurado (78)
 </script>
 </body>
 </html>

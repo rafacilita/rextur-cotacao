@@ -102,6 +102,8 @@ function applyDraftPayload(payload){
   }
   if($("maskAll")) $("maskAll").value = "";
   renderFxHint();
+  // grupos recolhiveis (81): abre o que tem conteudo vindo do rascunho/CRC
+  if(typeof abrirGruposComConteudo === "function") abrirGruposComConteudo();
 }
 
 function clearValidationMarks(){
@@ -198,6 +200,8 @@ function renderValidation(issues){
     hasError ? "Revise os campos destacados" : "Confira antes de enviar",
     all.filter(issue => issue.source !== "engine")
   );
+  // grupos recolhiveis (81): um erro/aviso num campo recolhido abre o grupo dele
+  if(typeof abrirGruposComErro === "function") abrirGruposComErro();
   appendBlock(
     "Avisos do motor de cotação. Confira no GDS antes de enviar.",
     all.filter(issue => issue.source === "engine")

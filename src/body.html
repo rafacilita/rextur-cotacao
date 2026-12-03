@@ -6,25 +6,16 @@
     </div>
     <div class="title">
       <h1>Calculadora de Cotação INTER</h1>
-      <p>Leitura do GDS, revisão e e-mail pronto para a agência.</p>
     </div>
   </div>
 
   <div class="pillrow">
-    <div class="pill" title="Detectado do Itinerário">
-      <span class="dot"></span>
-      <label>GDS:</label>
-      <b id="gdsDetected" style="font-size:12px;">—</b>
-    </div>
-
     <div class="pill">
-      <label for="themeSel">Tema</label>
-      <select id="themeSel">
+      <select id="themeSel" aria-label="Tema" title="Tema">
         <option value="light">Claro</option>
         <option value="dark">Escuro</option>
       </select>
     </div>
-    
   </div>
 </header>
 
@@ -33,10 +24,6 @@
     <section class="card">
       <div class="hd">
         <h2>Cotação</h2>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <div class="status" id="draftPill">Rascunho local</div>
-          <div class="status" id="statusPill" role="status" aria-live="polite">Pronto</div>
-        </div>
       </div>
 
       <div class="bd">
@@ -123,9 +110,8 @@
         <div class="sourceBlock">
           <div class="textareas">
             <div class="field">
-              <label for="itin">Itinerário</label>
+              <label for="itin">Itinerário <span class="gdsBadge" title="Detectado pelo formato do itinerário colado">GDS: <b id="gdsDetected">—</b></span></label>
               <textarea id="itin" placeholder="Cole o itinerário do Sabre ou Amadeus"></textarea>
-              <div class="help">O GDS é identificado pelo formato do itinerário colado.</div>
             </div>
             <div class="field">
               <label>Máscaras por passageiro</label>
@@ -161,7 +147,6 @@
                 </div>
               </div>
 
-              <div class="help">Cole a máscara de cada tipo de passageiro no campo correspondente.</div>
             </div>
           </div>
 
@@ -177,16 +162,17 @@
         <div id="validationSummary" class="validationSummary" role="alert" aria-live="polite"></div>
 
         <div class="kpis">
+          <div class="kpi kpiMain"><div class="k">Total do grupo</div><div class="v" id="kTotal">—</div></div>
           <div class="kpi"><div class="k">Tarifa do ADT</div><div class="v" id="kFare">—</div></div>
           <div class="kpi"><div class="k">Tarifa do grupo</div><div class="v" id="kEquiv">—</div></div>
           <div class="kpi"><div class="k">Taxas do grupo</div><div class="v" id="kTaxes">—</div></div>
-          <div class="kpi"><div class="k">Total do grupo</div><div class="v" id="kTotal">—</div></div>
         </div>
         </div>
 
 
-        <div class="subcard">
-          <h3>Valores e câmbio <span class="tag tagReq">Obrigatório</span></h3>
+        <details class="grupo" id="grpValores">
+          <summary><span class="grupoTitulo">Valores</span><span class="grupoResumo" id="resumoValores"></span></summary>
+          <div class="grupoCorpo">
           <div class="row2">
             <div class="field">
               <label for="fldRC">RC por passageiro (USD)</label>
@@ -200,31 +186,16 @@
               </div>
             </div>
           </div>
-          <div class="row2" style="margin-top:12px;">
-            <div class="field">
-              <label for="fldLOC">Localizador</label>
-              <input id="fldLOC" placeholder="Ex.: AY9RIP" />
-            </div>
-            <div class="field">
-              <label for="fldMandataria">Cia mandatária</label>
-              <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
-              <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
-            </div>
-          </div>
           <div class="hint" id="fxHint">
             Aplicado somente ao RC. A tarifa permanece conforme o equivalente em BRL informado pelo GDS.
           </div>
-        </div>
 
         <div class="row2 adjustPair">
         <div class="subcard internalBlock">
           <h3>Markup <span class="tag tagInternal">Interno · a agência não vê</span></h3>
           <div class="field">
-            <label for="fldMarkup">Markup sobre a tarifa (%)</label>
+            <label for="fldMarkup">Markup sobre a tarifa (%) <span class="infoTip" tabindex="0" role="img" aria-label="Embutido na tarifa; as taxas não mudam." data-tip="Embutido na tarifa; as taxas não mudam.">ⓘ</span></label>
             <input id="fldMarkup" inputmode="decimal" placeholder="Opcional. Ex.: 5" />
-          </div>
-          <div class="hint" id="markupHint">
-            Embutido na tarifa; as taxas não mudam.
           </div>
           <div class="hint" id="markupInfo"></div>
         </div>
@@ -232,21 +203,35 @@
         <div class="subcard agencyBlock">
           <h3>RAV da agência <span class="tag tagAgency">Vai no e-mail</span></h3>
           <div class="field">
-            <label for="fldRAV">RAV (%)</label>
+            <label for="fldRAV">RAV (%) <span class="infoTip" tabindex="0" role="img" aria-label="Sobre a tarifa já com markup; soma no total. Em branco = A definir (fora do e-mail)." data-tip="Sobre a tarifa já com markup; soma no total. Em branco = A definir (fora do e-mail).">ⓘ</span></label>
             <div class="fxControl">
               <input id="fldRAV" inputmode="decimal" placeholder="A definir" />
               <button id="btnRav7" class="secondary" type="button">Sugerir 7% de RAV</button>
             </div>
           </div>
-          <div class="hint" id="ravHint">
-            Sobre a tarifa já com markup; soma no total. Em branco = "A definir" (fora do e-mail).
-          </div>
           <div class="hint" id="ravInfo"></div>
         </div>
         </div>
+          </div>
+        </details>
+
+        <details class="grupo" id="grpOpcoes">
+          <summary><span class="grupoTitulo">Mais opções do e-mail</span><span class="grupoResumo" id="resumoOpcoes"></span></summary>
+          <div class="grupoCorpo">
+          <div class="row2" style="margin-top:0;">
+            <div class="field">
+              <label for="fldLOC">Localizador</label>
+              <input id="fldLOC" placeholder="Ex.: AY9RIP" />
+            </div>
+            <div class="field">
+              <label for="fldMandataria">Cia <span class="infoTip" tabindex="0" role="img" aria-label="Cia que emite o bilhete. A calculadora identifica sozinha; preencha só para corrigir." data-tip="Cia que emite o bilhete. A calculadora identifica sozinha; preencha só para corrigir.">ⓘ</span></label>
+              <input id="fldMandataria" maxlength="2" autocomplete="off" placeholder="Automática" />
+              <div class="hint" id="hintMandataria">Preencha só para corrigir a automática (código da cia, ex.: AA).</div>
+            </div>
+          </div>
 
         <div class="subcard">
-          <h3>Forma de pagamento <span class="tag">Opcional</span></h3>
+          <h3>Forma de pagamento</h3>
           <div class="switches">
             <label class="chip"><input type="checkbox" id="payFaturado">Faturado</label>
             <label class="chip"><input type="checkbox" id="payCartao">Cartão de crédito</label>
@@ -269,7 +254,7 @@
         </div>
 
         <div class="subcard">
-          <h3>Condições comerciais <span class="tag">Opcional</span></h3>
+          <h3>Condições comerciais <span class="infoTip" tabindex="0" role="img" aria-label="Campo em branco não entra no e-mail." data-tip="Campo em branco não entra no e-mail.">ⓘ</span></h3>
           <div class="row3">
             <div class="field">
               <label for="fldCabine">Cabine</label>
@@ -331,14 +316,21 @@
             </div>
           </div>
 
-          <div class="hint" id="hintOptional">Campo em branco não entra no e-mail.</div>
         </div>
+          </div>
+        </details>
 
-          <div class="btnrow actionBar">
-            <button id="btnBuild" type="button">Gerar prévia</button>
-            <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
-            <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
-            <button id="btnClear" class="ghost" type="button">Limpar</button>
+          <div class="actionBar">
+            <div class="statusLine">
+              <span class="status" id="draftPill">Rascunho local</span>
+              <span class="status" id="statusPill" role="status" aria-live="polite">Pronto</span>
+            </div>
+            <div class="btnrow">
+              <button id="btnBuild" type="button">Gerar prévia</button>
+              <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
+              <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
+              <button id="btnClear" class="ghost" type="button">Limpar</button>
+            </div>
           </div>
 
       </div>
@@ -376,7 +368,7 @@
 
 <dialog id="facilidadesModal" class="cabinModal facModal">
   <form method="dialog">
-    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia mandatária oferece</h3>
+    <h3 id="facilidadesModalTitulo">Antes de enviar: o que a cia oferece</h3>
     <div id="facilidadesModalBody"></div>
     <div class="cabinModalActions">
       <button type="submit" value="ciente" id="facilidadesCiente">Ciente</button>
