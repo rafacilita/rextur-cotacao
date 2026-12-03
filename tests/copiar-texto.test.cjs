@@ -73,7 +73,7 @@ test("texto simples: '&', '<' e travessao digitados saem como caractere, e cada 
 });
 
 test("botao copiar: grava o HTML intacto e o texto simples novo", async () => {
-  const a = cotar(blocos("sabre_adt_chd_inf.txt").join("\n\n"));
+  const a = cotar(blocos("sabre_adt_chd_inf_bagagem_distinta_am.txt").join("\n\n"));
   const gravado = {};
   a.Blob = class { constructor(partes, opt) { this.conteudo = partes.join(""); this.type = opt.type; } };
   a.ClipboardItem = class { constructor(itens) { Object.assign(gravado, itens); } };

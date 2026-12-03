@@ -350,6 +350,7 @@
         <div class="status" id="subjectPill">Assunto: —</div>
       </div>
       <div class="bd">
+        <div id="incompletoBanner" class="incompletoBanner" role="alert" hidden></div>
         <div class="previewWrap">
           <div id="preview" style="padding:14px;"></div>
         </div>
@@ -359,6 +360,19 @@
 </main>
 
 <div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build __BUILD_ID__</div>
+
+<dialog id="incompletoModal" class="cabinModal incompletoModal">
+  <form method="dialog">
+    <h3>Cotação incompleta: confirmar a cópia?</h3>
+    <p class="incompletoTexto">Esta cotação ainda tem dados faltando, e o e-mail copiado sairia com campos em branco (&mdash;):</p>
+    <ul id="incompletoModalLista" class="incompletoLista"></ul>
+    <p class="incompletoTexto">Corrija e gere a prévia de novo antes de enviar à agência.</p>
+    <div class="cabinModalActions">
+      <button type="submit" value="copiar" class="ghost">Copiar mesmo assim</button>
+      <button type="submit" value="voltar" autofocus>Voltar e corrigir</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="facilidadesModal" class="cabinModal facModal">
   <form method="dialog">

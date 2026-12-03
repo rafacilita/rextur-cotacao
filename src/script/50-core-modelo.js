@@ -112,6 +112,8 @@ function cloneQuote(q) {
   // Garante que meta existe (fail-safe: etapas nunca quebram por campo ausente)
   clone.meta = clone.meta || {};
   clone.meta.warnings = [];
+  // O que falta para a cotacao poder ser enviada (valores de um tipo de passageiro, itinerario). Preenchido em applyValidations.
+  clone.meta.incompleta = [];
 
   // Namespace interno: dados entre etapas ficam aqui, nunca em commercial
   clone.meta._engine = {
@@ -316,7 +318,9 @@ function applyValidations(q) {
     }
 
     if (pr.fareAmt == null && pr.equivBRL == null) {
-      q.meta.warnings.push(`${type}: tarifa não identificada. Confira a máscara colada.`);
+      q.meta.warnings.push(pr.diagnostico === "SO_CONTINUACAO"
+        ? `${type}: a máscara colada parece ser só a continuação do PQ (páginas "MD«"): falta a primeira página, que tem a linha de preço (tarifa, taxas e total). Copie o PQ desde o início.`
+        : `${type}: tarifa não identificada. Confira a máscara colada.`);
     } else if (pr.fareAmt == null || pr.fareCur == null) {
       // Os valores em BRL foram lidos, mas a moeda da tarifa não. Sem este aviso
       // a cotação seguia para a agência com a coluna de tarifa em branco, sem
@@ -375,12 +379,14 @@ function applyValidations(q) {
     return !pr || pr.totalBRL == null;
   }).map(o => o.type);
   if (semValores.length) {
+    semValores.forEach(t => q.meta.incompleta.push(`${t}: sem valores (tarifa, taxas e total)`));
     q.meta.warnings.push(`${semValores.join(', ')}: sem valores. O e-mail sai SEM a linha "Total estimado da cotação" (não é enviada soma parcial). Cole as máscaras que faltam.`);
   }
 
   // Status do segmento: o aviso vai para o operador, nunca para o e-mail do cliente.
   // Precisa rodar aqui dentro para que o aviso conte em warnCount e derrube a confianca.
   const segments = Array.isArray(q.itinerary) ? q.itinerary : [];
+  if (!segments.some(s => s && !s.surface)) q.meta.incompleta.push("Itinerário: nenhum trecho aéreo reconhecido");
   segments.forEach((seg, idx) => {
     if (!seg || seg.surface) return;
     const alert = SEGMENT_STATUS_ALERTS[seg.statusClass];
