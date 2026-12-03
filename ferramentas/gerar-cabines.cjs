@@ -72,7 +72,15 @@ function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}, correcoesLet
     if ((linha || []).some((c) => chave(c) === "SABRE")) break;    // dai em diante e a tabela de familias/comandos
     const rotulo = linha[0], valor = linha[1];
     if (rotulo == null || valor == null || chave(rotulo) === "CABINE") continue;
-    const texto = chave(valor);
+    let texto = chave(valor);
+    // "(Obs: ...)" depois da lista (Korean, KLM: "V, W, P, N, E (Obs: V e W sao Economy em voos domesticos)"): as letras valem, a nota nao
+    if (/\(/.test(texto)) {
+      const sem = texto.replace(/\([^)]*\)?/g, " ").trim();
+      if (sem && LISTA_LETRAS.test(sem)) {
+        avisos.push(`${nomeAba}: observacao entre parenteses na linha "${rotulo}" ignorada (valem so as letras antes dela; confira a nota na planilha)`);
+        texto = sem;
+      }
+    }
     if (!texto) continue;
     const rotuloChave = chave(rotulo).replace(/ /g, "");
     const cab = correcoes[rotuloChave] || cabineDoRotulo(rotulo);
@@ -117,17 +125,23 @@ function extrairCabinesDaAba(linhas, nomeAba = "?", correcoes = {}, correcoesLet
 // Grupos de abas cuja tabela IDENTICA e esperada (mesmo grupo de companhias, mesmo sistema de classes). Qualquer outra
 // igualdade entre abas diferentes e tratada como COPIA E COLA na planilha: as abas ficam fora da tabela ate o dono
 // da planilha confirmar (ex.: SKY, uma low cost, com a mesma tabela de GOL, TAP e outras, inclusive com Business).
+// Abas que a calculadora NAO le por enquanto: { ABA: motivo }. Os codigos dela entram em CABINE_POR_CIA_EXCLUIDAS.
+// GOL (03/12/2026): o dono da planilha passou a listar as letras POR ROTA (domestico, internacional, codeshare por faixa de voo) e as
+// linhas de Premium e Business estao iguais; o usuario decidiu deixar a GOL de fora (quase nao cota GOL).
+const ABAS_FORA = { "GOL": "letras por rota (domestico, internacional, codeshare), formato que o gerador nao le" };
+
 const GRUPOS_IGUAIS_CONFIRMADOS = [["LUFTHANSA", "SWISS"]];
 
 function montarTabela(abas) {
   const avisos = [], erros = [], tabela = {}, porAba = {};
-  const vistos = new Set(), comFirts = [];
+  const vistos = new Set(), comFirts = [], foraPorDecisao = [];
   for (const [nome, linhas] of Object.entries(abas)) {
     const k = chave(nome);
     if (k === "MENU") continue;
     const codigos = NOME_PARA_IATA[k];
     if (!codigos) { erros.push(`aba "${nome}" nao esta em NOME_PARA_IATA (cia nova? informe o codigo IATA)`); continue; }
     vistos.add(k);
+    if (ABAS_FORA[k]) { avisos.push(`${nome}: aba FORA da tabela por decisao (${ABAS_FORA[k]})`); foraPorDecisao.push(...codigos); continue; }
     const r = extrairCabinesDaAba(linhas, nome, ROTULO_CORRIGIDO[k] || {}, CORRECOES_LETRA[k] || {});
     avisos.push(...r.avisos); erros.push(...r.erros);
     if (r.firts) comFirts.push(nome);
@@ -142,7 +156,7 @@ function montarTabela(abas) {
     ks.forEach((x) => suspeitas.add(x));
     avisos.push(`SUSPEITA: ${ks.join(" = ")} tem a MESMA tabela de cabines (copia na planilha?): fora da tabela ate o dono da planilha confirmar`);
   }
-  const excluidas = [];
+  const excluidas = [...foraPorDecisao];
   for (const [k, a] of Object.entries(porAba)) {
     for (const cod of a.codigos) {
       if (suspeitas.has(k)) { excluidas.push(cod); continue; }
