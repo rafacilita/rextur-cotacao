@@ -116,15 +116,15 @@ test("tabela por cia: codigos com tabela + codigos excluidos (tabela identica a 
   const excl = JSON.parse(app.eval("JSON.stringify(CABINE_POR_CIA_EXCLUIDAS)"));
   assert.deepEqual([...com, ...excl].sort(), todos);
   assert.equal(com.some((c) => excl.includes(c)), false, "nenhum codigo nos dois");
-  // as seis cias com a mesma tabela, Iberia/ANA e Korean/KLM sao copias suspeitas; Lufthansa/Swiss (mesmo grupo) fica
-  for (const c of ["G3", "H2", "TP", "ET", "DT", "SA", "IB", "NH", "KE", "KL"]) assert.ok(excl.includes(c), c + " deveria estar excluida");
-  for (const c of ["LH", "LX", "LA", "AA", "AF", "DL", "UA", "AM"]) assert.ok(com.includes(c), c + " deveria ter tabela");
+  // brand-fare de 03/12/2026: o dono corrigiu as 10 abas que eram copia; so a GOL (G3) fica de fora, por decisao do usuario
+  assert.deepEqual(excl, ["G3"]);
+  for (const c of ["H2", "TP", "ET", "DT", "SA", "IB", "NH", "KE", "KL", "LH", "LX", "LA", "AA", "AF", "DL", "UA", "AM"]) assert.ok(com.includes(c), c + " deveria ter tabela");
   app.close();
 });
 
 test("cia excluida por tabela suspeita volta a tabela generica (nao usa dado possivelmente copiado)", () => {
   const app = novoApp();
-  for (const cia of ["G3", "H2", "IB", "NH", "KL"]) {
+  for (const cia of ["G3"]) {
     assert.equal(app.cabinePorRBD("J", cia), "Executiva", cia);
     assert.equal(app.cabinePorRBD("W", cia), null, cia + ": Premium Economy so com tabela confiavel da cia");
     assert.equal(app.cabinePorRBD("N", cia), "Econômica", cia);
@@ -196,13 +196,30 @@ test("gerador: correcao confirmada de letra fixa a letra na cabine certa, com av
 test("gerador: abas de cias diferentes com a MESMA tabela ficam de fora (copia?); grupo confirmado (Lufthansa/Swiss) fica", () => {
   const igual = aba(["ECONÔMICA", "Y,B,M"], ["BUSINESS", "J,C"]);
   const outra = aba(["ECONÔMICA", "Y,B,M,K"], ["BUSINESS", "J,C,D"]);
-  const r = ger.montarTabela({ "GOL": igual, "SKY": igual, "TAP": outra, "LUFTHANSA": igual, "SWISS": igual });
-  assert.deepEqual(Object.keys(r.tabela).sort(), ["TP"].sort(), "so TAP e unica; GOL, SKY e LH/Swiss iguais entre si");
-  assert.match(r.avisos.join("|"), /SUSPEITA: .*GOL.*SKY.*MESMA tabela/);
+  const r = ger.montarTabela({ "ETHIOPIAN": igual, "SKY": igual, "TAP": outra, "LUFTHANSA": igual, "SWISS": igual });
+  assert.deepEqual(Object.keys(r.tabela).sort(), ["TP"].sort(), "so TAP e unica; ETHIOPIAN, SKY e LH/Swiss iguais entre si");
+  assert.match(r.avisos.join("|"), /SUSPEITA: .*ETHIOPIAN.*SKY.*MESMA tabela/);
   const g = ger.montarTabela({ "LUFTHANSA": igual, "SWISS": igual, "TAP": outra });
   assert.deepEqual(Object.keys(g.tabela).sort(), ["LH", "LX", "TP"]);
   assert.deepEqual(g.excluidas, []);
-  assert.deepEqual(r.excluidas, ["G3", "H2", "LH", "LX"]);
+  assert.deepEqual(r.excluidas, ["ET", "H2", "LH", "LX"]);
+});
+
+test("gerador: a aba GOL fica de fora por decisao (letras por rota), com aviso, e o codigo G3 vai para as excluidas", () => {
+  const r = ger.montarTabela({ "GOL": aba(["ECONÔMICA", "O, G, M | Domestico Brasil"], ["BUSINESS", "C, L, F, D"]), "TAP": aba(["ECONÔMICA", "Y,B,M"], ["BUSINESS", "J,C"]) });
+  assert.deepEqual(Object.keys(r.tabela), ["TP"]);
+  assert.deepEqual(r.excluidas, ["G3"]);
+  assert.match(r.avisos.join("|"), /GOL: aba FORA da tabela por decisao/);
+  assert.deepEqual(r.erros, []);
+});
+
+test("gerador: observacao entre parenteses depois das letras (Korean, KLM) e ignorada com aviso; as letras valem", () => {
+  const r = ger.extrairCabinesDaAba(aba(["ECONÔMICA", "Y, B, M"], ["PREMIUMECONOMY", "V, W, P, N, E (Obs: V e W são Economy em voos domésticos na Coreia do Sul)"], ["BUSINESS", "J, C"]), "KOREAN");
+  assert.equal(r.cabines.P, "EPVWN".split("").sort().join(""));
+  assert.match(r.avisos.join("|"), /KOREAN: observacao entre parenteses na linha "PREMIUMECONOMY" ignorada/);
+  // texto sem lista de letras antes do parentese continua ignorado como antes
+  const x = ger.extrairCabinesDaAba(aba(["ECONÔMICA", "Y, B"], ["PREMIUMECONOMY", "(Obs: sem premium)"]), "T");
+  assert.equal(x.cabines.P, "");
 });
 
 test("gerador: correcao explicita de rotulo da United (linha FIRTS = Executiva) aparece como aviso", () => {
