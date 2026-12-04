@@ -28,7 +28,7 @@ const gerar = (app) => { app.build(); return $(app, "preview").dataset.html; };
 test("dados: AA = 6x sem juros e cinco cartoes; cia sem regra = null; nomes legiveis", () => {
   const app = novoApp();
   assert.deepEqual(JSON.parse(app.eval('JSON.stringify(parcelamentoDaCia("aa"))')), { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] });
-  assert.equal(app.eval('parcelamentoDaCia("LA")'), null);
+  assert.equal(app.eval('parcelamentoDaCia("LH")'), null);
   assert.equal(app.eval('parcelamentoDaCia("")'), null);
   assert.equal(app.eval('parcelamentoDaCia("constructor")'), null);
   assert.equal(app.eval('nomesDosCartoes(["AX","DC","VI","MC","EL"])'), "Amex, Diners, Visa, Mastercard e Elo");
@@ -74,7 +74,7 @@ test("o operador troca o numero de parcelas: a escolha dele vale e nao e sobresc
 });
 
 test("cia sem regra cadastrada: nada muda (o campo segue manual) e o e-mail nao traz lista de cartoes", () => {
-  const app = preparar("LA");
+  const app = preparar("LH");
   marcarCartao(app);
   assert.equal($(app, "payParcel").value, "1x");
   const email = gerar(app);
@@ -315,5 +315,34 @@ test("AV, CM e UX: grupo online (CM aceita LA; AV e UX nao)", () => {
   assert.deepEqual(f("CM"), ["2K", "UX"]);
   assert.deepEqual(f("AV"), ["LA", "UX"]);
   assert.deepEqual(f("UX"), ["LA", "2K"]);
+  app.close();
+});
+
+test("LATAM (JJ e LA) = 4x com Hipercard; AR = 6x; AZ = 6x sem Diners; avisos so do operador", () => {
+  for (const [cia, n, re] of [
+    ["JJ", "4x", /Cartão de crédito \(4x sem juros — Amex, Diners, Visa, Mastercard, Elo e Hipercard\)/],
+    ["LA", "4x", /Cartão de crédito \(4x sem juros — Amex, Diners, Visa, Mastercard, Elo e Hipercard\)/],
+    ["AR", "6x", /Cartão de crédito \(6x sem juros — Visa, Amex, Mastercard, Diners e Elo\)/],
+    ["AZ", "6x", /Cartão de crédito \(6x sem juros — Amex, Visa, Mastercard e Elo\)/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    const email = gerar(app);
+    assert.match(email, re, cia);
+    assert.equal(/R\$ 70,00|R\$ 100,00|Fidelidade/.test(email), false, cia + ": avisos nao vao no e-mail");
+    app.close();
+  }
+  const app = preparar("AZ");
+  marcarCartao(app);
+  assert.match($(app, "hintParcel").textContent, /R\$ 100,00/);
+  app.close();
+});
+
+test("grupo online: LATAM aceita LA/JJ/PZ; AR aceita AU; AZ nao aceita codeshare", () => {
+  const app = novoApp();
+  const f = (c, l) => JSON.parse(app.eval(`JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("${c}"), [${l.map((a) => `{airline:"${a}"}`).join(",")}]))`));
+  assert.deepEqual(f("JJ", ["LA", "PZ", "AA"]), ["AA"]);
+  assert.deepEqual(f("AR", ["AU", "LA"]), ["LA"]);
+  assert.deepEqual(f("AZ", ["AD", "LH"]), ["LH"]);
   app.close();
 });

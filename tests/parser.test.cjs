@@ -912,6 +912,7 @@ test("buildEmail nao le o DOM: pagamento viaja pelo modelo", () => {
   const raw = fixture("sabre_origem_exterior_eur_virada_ano.txt");
   app.document.getElementById("itin").value = raw;
   app.document.getElementById("maskADT").value = raw;
+  app.document.getElementById("fldMandataria").value = "LH"; // cia sem regra de parcelamento: o campo segue manual
   app.document.getElementById("payCartao").checked = true;
   app.document.getElementById("payParcel").value = "6x";
   app.build();
