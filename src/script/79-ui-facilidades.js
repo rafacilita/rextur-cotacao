@@ -122,6 +122,29 @@ $("btnFacilidades").addEventListener("click", ()=>{
 // ESC nao fecha o aviso obrigatorio (so o "Ciente"); na revisao pelo botao, fecha normalmente.
 $("facilidadesModal").addEventListener("cancel", (e)=>{ if($("facilidadesModal").dataset.obrigatorio === "1") e.preventDefault(); });
 
+// ─── Parcelamento sem juros preenchido pela cia (regras em 32-core-parcelamento) ───────────────────────────────
+// Regra da cia mandataria da tela (null = cia sem regra cadastrada ou sem itinerario).
+function regraParcelamentoDaTela(){
+  try{
+    const m = mandatariaDaTela();
+    return m && m.cia ? parcelamentoDaCia(m.cia) : null;
+  }catch(e){ return null; }
+}
+
+// Cartao marcado + cia com regra + operador ainda nao escolheu o numero de parcelas: preenche o teto sem juros da cia.
+// "Escolheu" = qualquer evento change no seletor (a gravacao pelo codigo nao dispara change) ou valor vindo de rascunho/CRC.
+function aplicarParcelamentoDaCia(){
+  const sel = $("payParcel");
+  if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
+  const regra = regraParcelamentoDaTela();
+  if(!regra) return;
+  const v = regra.semJuros + "x";
+  if(sel.value !== v && [...sel.options].some(o => o.value === v)) sel.value = v;
+}
+
+$("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
+$("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
+
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
   e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -132,7 +155,7 @@ let hintMandatariaTimer = null;
 document.querySelector("main").addEventListener("input", (event)=>{
   if(!event.target.matches("#itin,#maskAll,#maskADT,#maskCHD,#maskINF,#fldMandataria")) return;
   clearTimeout(hintMandatariaTimer);
-  hintMandatariaTimer = setTimeout(()=>{ try{ const m = mandatariaDaTela(); atualizarHintMandataria(m); atualizarBotaoFacilidades(m); }catch(e){ /* so a dica */ } }, 300);
+  hintMandatariaTimer = setTimeout(()=>{ try{ const m = mandatariaDaTela(); atualizarHintMandataria(m); atualizarBotaoFacilidades(m); aplicarParcelamentoDaCia(); }catch(e){ /* so a dica */ } }, 300);
 });
 
 $("btnClear").addEventListener("click", ()=>{

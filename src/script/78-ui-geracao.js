@@ -44,8 +44,14 @@ function openCabinModal(airSegs){
 
 function collectPayment(){
   const parts=[];
+  if(typeof aplicarParcelamentoDaCia === "function") aplicarParcelamentoDaCia();   // 79: preenche sozinho, se o operador nao escolheu
   if($("payFaturado").checked) parts.push("Faturado");
-  if($("payCartao").checked){ const p = $("payParcel").value || "1x"; parts.push(`Cartão de crédito (${p} sem juros)`); }
+  if($("payCartao").checked){
+    const p = $("payParcel").value || "1x";
+    const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
+    const cartoes = regra && regra.cartoes.length ? " — " + nomesDosCartoes(regra.cartoes) : "";
+    parts.push(`Cartão de crédito (${p} sem juros${cartoes})`);
+  }
   if($("payDeposito").checked) parts.push("Transferência Bancária");
   const link = $("payLink").value.trim();
   return {methods: parts, link};
@@ -343,6 +349,7 @@ $("btnClear").addEventListener("click", ()=>{
   $("chkNomes").checked=false;
   ["payFaturado","payCartao","payDeposito"].forEach(id=>$(id).checked=false);
   $("payParcel").value="1x";
+  delete $("payParcel").dataset.manual;
   refreshOptionalUI();
   refreshPaxUI();
   clearError();

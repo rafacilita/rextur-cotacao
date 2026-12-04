@@ -83,6 +83,10 @@ function applyDraftPayload(payload){
 
   refreshOptionalUI();
   refreshPaxUI();
+  if($("payParcel")){
+    if($("payCartao").checked && $("payParcel").value !== "1x") $("payParcel").dataset.manual = "1";
+    else delete $("payParcel").dataset.manual;
+  }
 
   entries.filter(([id]) => id.startsWith("name_")).forEach(([id, state]) => {
     const el = $(id);
@@ -127,6 +131,12 @@ function validateQuoteInput(){
 
   if(!$("payFaturado").checked && !$("payCartao").checked && !$("payDeposito").checked){
     add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
+  }
+
+  if($("payCartao").checked && typeof regraParcelamentoDaTela === "function"){
+    const regra = regraParcelamentoDaTela();
+    const n = parseInt($("payParcel").value, 10);
+    if(regra && n > regra.semJuros) add("payParcel", `Esta cia parcela em até ${regra.semJuros}x sem juros. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");

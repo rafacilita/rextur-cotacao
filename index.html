@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="6a1df57" />
+  <meta name="build" content="bff2cc7" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1112,7 +1112,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 6a1df57</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build bff2cc7</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2443,6 +2443,34 @@ function facilidadesDaCia(cod){
     .filter(par => Object.prototype.hasOwnProperty.call(reg.f, par[0]))
     .map(par => ({ chave: par[0], rotulo: par[1], texto: reg.f[par[0]] || "" }));
   return { cod: c, nome: reg.n, estado: itens.length ? "OK" : "NENHUMA", itens };
+}
+// [32-core-parcelamento] Nucleo: parcelamento sem juros e cartoes aceitos por cia (mandataria)
+// Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
+//
+// Dados preenchidos aos poucos, cia por cia, com as tabelas operacionais que o usuario envia. Cia que nao esta aqui = o campo de
+// parcelamento continua manual, como sempre foi.
+//   semJuros: maximo de parcelas SEM juros no parcelamento padrao da cia (a taxa de embarque e cobrada na 1a parcela).
+//   cartoes : codigos dos cartoes aceitos (aparecem no e-mail da agencia, por decisao do usuario em 04/12/2026).
+// FORA daqui, de proposito: o parcelamento COM juros exclusivo RA (7x a 10x, coeficientes) e as regras do sistema Farelogix.
+// Sao so para o operador (a tabela os marca "nao repassar as agencias") e o calculo automatico fica para depois.
+//   AA: tabela operacional de 04/12/2026: ate 6x sem juros (AX, DC, VI, MC, EL), igual em todas as origens/destinos/classes.
+const PARCELAMENTO_POR_CIA = {
+  AA: { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
+};
+
+const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo" };
+
+// null quando a cia nao tem regra cadastrada.
+function parcelamentoDaCia(cod){
+  const c = String(cod || "").toUpperCase();
+  return Object.prototype.hasOwnProperty.call(PARCELAMENTO_POR_CIA, c) ? PARCELAMENTO_POR_CIA[c] : null;
+}
+
+// ["AX","VI"] -> "Amex e Visa"; ["AX","DC","VI"] -> "Amex, Diners e Visa"
+function nomesDosCartoes(cartoes){
+  const nomes = (cartoes || []).map(c => CARTAO_NOME[c] || c);
+  if(nomes.length <= 1) return nomes.join("");
+  return nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
 }
 // [40-core-parser-tarifa] NUCLEO: parsers de tarifa (Amadeus/Sabre), impostos, bagagem, separacao de mascaras (puro, sem DOM)
 // Sem DOM/window/localStorage: roda em qualquer motor JS (ver tests/core-sem-dom.test.cjs).
@@ -4703,6 +4731,10 @@ function applyDraftPayload(payload){
 
   refreshOptionalUI();
   refreshPaxUI();
+  if($("payParcel")){
+    if($("payCartao").checked && $("payParcel").value !== "1x") $("payParcel").dataset.manual = "1";
+    else delete $("payParcel").dataset.manual;
+  }
 
   entries.filter(([id]) => id.startsWith("name_")).forEach(([id, state]) => {
     const el = $(id);
@@ -4747,6 +4779,12 @@ function validateQuoteInput(){
 
   if(!$("payFaturado").checked && !$("payCartao").checked && !$("payDeposito").checked){
     add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
+  }
+
+  if($("payCartao").checked && typeof regraParcelamentoDaTela === "function"){
+    const regra = regraParcelamentoDaTela();
+    const n = parseInt($("payParcel").value, 10);
+    if(regra && n > regra.semJuros) add("payParcel", `Esta cia parcela em até ${regra.semJuros}x sem juros. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");
@@ -5157,8 +5195,14 @@ function openCabinModal(airSegs){
 
 function collectPayment(){
   const parts=[];
+  if(typeof aplicarParcelamentoDaCia === "function") aplicarParcelamentoDaCia();   // 79: preenche sozinho, se o operador nao escolheu
   if($("payFaturado").checked) parts.push("Faturado");
-  if($("payCartao").checked){ const p = $("payParcel").value || "1x"; parts.push(`Cartão de crédito (${p} sem juros)`); }
+  if($("payCartao").checked){
+    const p = $("payParcel").value || "1x";
+    const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
+    const cartoes = regra && regra.cartoes.length ? " — " + nomesDosCartoes(regra.cartoes) : "";
+    parts.push(`Cartão de crédito (${p} sem juros${cartoes})`);
+  }
   if($("payDeposito").checked) parts.push("Transferência Bancária");
   const link = $("payLink").value.trim();
   return {methods: parts, link};
@@ -5456,6 +5500,7 @@ $("btnClear").addEventListener("click", ()=>{
   $("chkNomes").checked=false;
   ["payFaturado","payCartao","payDeposito"].forEach(id=>$(id).checked=false);
   $("payParcel").value="1x";
+  delete $("payParcel").dataset.manual;
   refreshOptionalUI();
   refreshPaxUI();
   clearError();
@@ -5650,6 +5695,29 @@ $("btnFacilidades").addEventListener("click", ()=>{
 // ESC nao fecha o aviso obrigatorio (so o "Ciente"); na revisao pelo botao, fecha normalmente.
 $("facilidadesModal").addEventListener("cancel", (e)=>{ if($("facilidadesModal").dataset.obrigatorio === "1") e.preventDefault(); });
 
+// ─── Parcelamento sem juros preenchido pela cia (regras em 32-core-parcelamento) ───────────────────────────────
+// Regra da cia mandataria da tela (null = cia sem regra cadastrada ou sem itinerario).
+function regraParcelamentoDaTela(){
+  try{
+    const m = mandatariaDaTela();
+    return m && m.cia ? parcelamentoDaCia(m.cia) : null;
+  }catch(e){ return null; }
+}
+
+// Cartao marcado + cia com regra + operador ainda nao escolheu o numero de parcelas: preenche o teto sem juros da cia.
+// "Escolheu" = qualquer evento change no seletor (a gravacao pelo codigo nao dispara change) ou valor vindo de rascunho/CRC.
+function aplicarParcelamentoDaCia(){
+  const sel = $("payParcel");
+  if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
+  const regra = regraParcelamentoDaTela();
+  if(!regra) return;
+  const v = regra.semJuros + "x";
+  if(sel.value !== v && [...sel.options].some(o => o.value === v)) sel.value = v;
+}
+
+$("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
+$("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
+
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
   e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -5660,7 +5728,7 @@ let hintMandatariaTimer = null;
 document.querySelector("main").addEventListener("input", (event)=>{
   if(!event.target.matches("#itin,#maskAll,#maskADT,#maskCHD,#maskINF,#fldMandataria")) return;
   clearTimeout(hintMandatariaTimer);
-  hintMandatariaTimer = setTimeout(()=>{ try{ const m = mandatariaDaTela(); atualizarHintMandataria(m); atualizarBotaoFacilidades(m); }catch(e){ /* so a dica */ } }, 300);
+  hintMandatariaTimer = setTimeout(()=>{ try{ const m = mandatariaDaTela(); atualizarHintMandataria(m); atualizarBotaoFacilidades(m); aplicarParcelamentoDaCia(); }catch(e){ /* so a dica */ } }, 300);
 });
 
 $("btnClear").addEventListener("click", ()=>{
