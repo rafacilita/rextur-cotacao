@@ -141,7 +141,8 @@ function validateQuoteInput(){
       try{ fora = ciasForaDoGrupoOnline(regra, trechosAereosDaTela()); }catch(e){ /* sem itinerario valido: sem aviso */ }
       if(fora.length) add("payParcel", `${regra.avisoOffline} Trecho(s) de: ${fora.join(", ")}.`);
     }
-    if(regra && n > regra.semJuros) add("payParcel", `Esta cia parcela em até ${regra.semJuros}x sem juros. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
+    const teto = regra ? tetoSemJuros(regra, origemExteriorDaTela()) : 0;
+    if(regra && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");

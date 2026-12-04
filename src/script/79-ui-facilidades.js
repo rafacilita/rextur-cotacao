@@ -124,6 +124,10 @@ $("facilidadesModal").addEventListener("cancel", (e)=>{ if($("facilidadesModal")
 
 // ─── Parcelamento sem juros preenchido pela cia (regras em 32-core-parcelamento) ───────────────────────────────
 // Regra da cia mandataria da tela (null = cia sem regra cadastrada ou sem itinerario).
+function origemExteriorDaTela(){
+  try{ return origemForaDoBrasil(trechosAereosDaTela()); }catch(e){ return false; }
+}
+
 function regraParcelamentoDaTela(){
   try{
     const m = mandatariaDaTela();
@@ -148,7 +152,7 @@ function aplicarParcelamentoDaCia(){
   if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
   const regra = regraParcelamentoDaTela();
   if(!regra) return;
-  const v = regra.semJuros + "x";
+  const v = tetoSemJuros(regra, origemExteriorDaTela()) + "x";
   if(sel.value !== v && [...sel.options].some(o => o.value === v)) sel.value = v;
 }
 
