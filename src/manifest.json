@@ -8,6 +8,7 @@
     "src/script/22-core-dados-facilidades.js",
     "src/script/30-core-parser-itinerario.js",
     "src/script/31-core-mandataria.js",
+    "src/script/32-core-parcelamento.js",
     "src/script/40-core-parser-tarifa.js",
     "src/script/50-core-modelo.js",
     "src/script/55-core-calculo-cotacao.js",
