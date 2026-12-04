@@ -10,6 +10,11 @@
 //   AA: tabela operacional de 04/12/2026: ate 6x sem juros (AX, DC, VI, MC, EL), igual em todas as origens/destinos/classes.
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
+  // AF e KL (tabelas de 04/12/2026): ate 4x sem juros em todas as classes e origens; AX, DC, VI, MC, EL.
+  // Condicoes que a tabela traz e o app NAO trata ainda: so cartao de pessoa fisica emitido no Brasil; NDC parcela so no POS interno
+  // da RA; origem Brasil com "outros destinos" parcela se 100% online (ou trechos curtos offline dentro do mesmo continente).
+  AF: { semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
+  KL: { semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
 };
 
 const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo" };

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="bff2cc7" />
+  <meta name="build" content="d73e0cb" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1112,7 +1112,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build bff2cc7</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build d73e0cb</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2456,6 +2456,11 @@ function facilidadesDaCia(cod){
 //   AA: tabela operacional de 04/12/2026: ate 6x sem juros (AX, DC, VI, MC, EL), igual em todas as origens/destinos/classes.
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
+  // AF e KL (tabelas de 04/12/2026): ate 4x sem juros em todas as classes e origens; AX, DC, VI, MC, EL.
+  // Condicoes que a tabela traz e o app NAO trata ainda: so cartao de pessoa fisica emitido no Brasil; NDC parcela so no POS interno
+  // da RA; origem Brasil com "outros destinos" parcela se 100% online (ou trechos curtos offline dentro do mesmo continente).
+  AF: { semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
+  KL: { semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL"] },
 };
 
 const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo" };

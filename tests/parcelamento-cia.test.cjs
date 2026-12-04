@@ -36,6 +36,22 @@ test("dados: AA = 6x sem juros e cinco cartoes; cia sem regra = null; nomes legi
   app.close();
 });
 
+test("dados: AF e KL = 4x sem juros e os mesmos cinco cartoes (tabelas de 04/12/2026)", () => {
+  const app = novoApp();
+  for (const c of ["AF", "KL"]) assert.deepEqual(JSON.parse(app.eval(`JSON.stringify(parcelamentoDaCia("${c}"))`)), { semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL"] });
+  app.close();
+});
+
+test("KL + cartao marcado: vai sozinho para 4x e o e-mail diz 4x com os cartoes; acima de 4x avisa", () => {
+  const app = preparar("KL");
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "4x");
+  assert.match(gerar(app), /Cartão de crédito \(4x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/);
+  $(app, "payParcel").value = "5x"; $(app, "payParcel").dispatchEvent(new app.Event("change", { bubbles: true }));
+  assert.match(app.eval("validateQuoteInput()").find((i) => i.id === "payParcel").message, /até 4x sem juros/);
+  app.close();
+});
+
 test("AA + cartao de credito marcado: o parcelamento vai sozinho para 6x", () => {
   const app = preparar("AA");
   marcarCartao(app);
