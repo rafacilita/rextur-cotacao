@@ -36,6 +36,12 @@
 //   CM (04/12/2026): ate 6x sem juros (AX, DC, MC, VI; EL so no GDS, NDC nao aceita Elo); parcela minima R$ 50; online 51% (offline ate 49%, pela
 //     tarifa se houver quebra tarifaria, pela milhagem se nao houver); addon G3, AD, LA. Na NDC com condicao especifica e online 100%.
 //   UX (04/12/2026): ate 10x sem juros (VI, MC, DC, AX, EL) so com 100% online UX; fora disso a vista; sem parcela minima.
+//   JJ e LA (04/12/2026): ate 4x sem juros (AX, DC, MC, VI, EL e Hipercard); parcela minima R$ 70; cartao Tam Fidelidade ate 10x so 100% online
+//     (pedido por OP, so operador); voos de ida e volta do Brasil online LATAM (LA e PZ contam como online), offline ate 49%. A promocao ELATAM/NDC
+//     de 26-30/11/2026 ja acabou (riscada na tabela) e nao entra.
+//   AR (04/12/2026): ate 6x sem juros (VI, AX, MC, DC, EL); offline ate 40% para emitir (sem incentivo); acima disso consultar a cia.
+//   AZ (04/12/2026): ate 6x sem juros; GDS aceita AX, VI, MC e EL (NDC troca o Elo pelo Diners); parcela minima R$ 100; 100% online (codeshare conta
+//     como offline); addon JJ, LA, G3, AD.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -110,6 +116,29 @@ const PARCELAMENTO_POR_CIA = {
     grupoOnline: ["UX"],
     avisoOffline: "UX só parcela com 100% online UX. Com offline é só à vista. Confira.",
   },
+  JJ: {
+    semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL", "HC"],
+    avisoOperador: "LATAM: parcela mínima de R$ 70,00. Cartão Tam Fidelidade parcela em até 10x sem juros só com 100% online, e a emissão deve ser pedida por OP (observação fixa \"Parcelamento abriu incorretamente\"). Tarifa Basic (QP) não tem condição.",
+    grupoOnline: ["JJ", "LA", "PZ"],
+    avisoOffline: "LATAM: os voos de ida e volta do Brasil têm que ser online LATAM (LA e PZ contam como online); offline até 49%. Confira.",
+  },
+  LA: {
+    semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL", "HC"],
+    avisoOperador: "LATAM: parcela mínima de R$ 70,00. Cartão Tam Fidelidade parcela em até 10x sem juros só com 100% online, e a emissão deve ser pedida por OP (observação fixa \"Parcelamento abriu incorretamente\"). Tarifa Basic (QP) não tem condição.",
+    grupoOnline: ["JJ", "LA", "PZ"],
+    avisoOffline: "LATAM: os voos de ida e volta do Brasil têm que ser online LATAM (LA e PZ contam como online); offline até 49%. Confira.",
+  },
+  AR: {
+    semJuros: 6, cartoes: ["VI", "AX", "MC", "DC", "EL"],
+    grupoOnline: ["AR", "AU"],
+    avisoOffline: "AR permite offline até 40% para emitir (sem incentivo). Acima disso, consulte a cia. Confira.",
+  },
+  AZ: {
+    semJuros: 6, cartoes: ["AX", "VI", "MC", "EL"],
+    avisoOperador: "ITA: parcela mínima de R$ 100,00. Em emissão NDC o Elo não é aceito e entra o Diners.",
+    grupoOnline: ["AZ", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "ITA só parcela com 100% online (codeshare conta como offline; addon JJ, LA, G3 ou AD). Confira.",
+  },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
     cartaoObs: "cartões emitidos no Brasil; pessoa física parcela, corporativo somente à vista",
@@ -118,7 +147,7 @@ const PARCELAMENTO_POR_CIA = {
   },
 };
 
-const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo" };
+const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo", HC: "Hipercard" };
 
 // Teto sem juros para este itinerario: o de origem fora do Brasil, quando a cia tem um e o itinerario comeca fora.
 function tetoSemJuros(regra, origemExterior){
