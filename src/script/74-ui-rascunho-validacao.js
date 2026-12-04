@@ -136,6 +136,11 @@ function validateQuoteInput(){
   if($("payCartao").checked && typeof regraParcelamentoDaTela === "function"){
     const regra = regraParcelamentoDaTela();
     const n = parseInt($("payParcel").value, 10);
+    if(regra && n > 1 && regra.grupoOnline){
+      let fora = [];
+      try{ fora = ciasForaDoGrupoOnline(regra, trechosAereosDaTela()); }catch(e){ /* sem itinerario valido: sem aviso */ }
+      if(fora.length) add("payParcel", `${regra.avisoOffline} Trecho(s) de: ${fora.join(", ")}.`);
+    }
     if(regra && n > regra.semJuros) add("payParcel", `Esta cia parcela em até ${regra.semJuros}x sem juros. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 

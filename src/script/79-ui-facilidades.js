@@ -133,7 +133,17 @@ function regraParcelamentoDaTela(){
 
 // Cartao marcado + cia com regra + operador ainda nao escolheu o numero de parcelas: preenche o teto sem juros da cia.
 // "Escolheu" = qualquer evento change no seletor (a gravacao pelo codigo nao dispara change) ou valor vindo de rascunho/CRC.
+// Texto so para o operador embaixo do seletor (ex.: "em NDC so no POS interno da RA"). Nunca vai para o e-mail.
+function atualizarHintParcelamento(){
+  const hint = $("hintParcel");
+  if(!hint) return;
+  const regra = $("payCartao").checked ? regraParcelamentoDaTela() : null;
+  hint.textContent = regra && regra.avisoOperador ? regra.avisoOperador : "";
+  hint.hidden = !hint.textContent;
+}
+
 function aplicarParcelamentoDaCia(){
+  atualizarHintParcelamento();
   const sel = $("payParcel");
   if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
   const regra = regraParcelamentoDaTela();
