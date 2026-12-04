@@ -38,7 +38,11 @@ test("dados: AA = 6x sem juros e cinco cartoes; cia sem regra = null; nomes legi
 
 test("dados: AF e KL = 4x sem juros e os mesmos cinco cartoes (tabelas de 04/12/2026)", () => {
   const app = novoApp();
-  for (const c of ["AF", "KL"]) assert.deepEqual(JSON.parse(app.eval(`JSON.stringify(parcelamentoDaCia("${c}"))`)), { semJuros: 4, cartoes: ["AX", "DC", "VI", "MC", "EL"] });
+  for (const c of ["AF", "KL"]) {
+    const r = JSON.parse(app.eval(`JSON.stringify(parcelamentoDaCia("${c}"))`));
+    assert.equal(r.semJuros, 4);
+    assert.deepEqual(r.cartoes, ["AX", "DC", "VI", "MC", "EL"]);
+  }
   app.close();
 });
 
@@ -46,9 +50,9 @@ test("KL + cartao marcado: vai sozinho para 4x e o e-mail diz 4x com os cartoes;
   const app = preparar("KL");
   marcarCartao(app);
   assert.equal($(app, "payParcel").value, "4x");
-  assert.match(gerar(app), /Cartão de crédito \(4x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/);
+  assert.match(gerar(app), /Cartão de crédito \(4x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartões de pessoa física emitidos no Brasil\)/);
   $(app, "payParcel").value = "5x"; $(app, "payParcel").dispatchEvent(new app.Event("change", { bubbles: true }));
-  assert.match(app.eval("validateQuoteInput()").find((i) => i.id === "payParcel").message, /até 4x sem juros/);
+  assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "payParcel" && /até 4x sem juros/.test(i.message)));
   app.close();
 });
 
@@ -127,5 +131,67 @@ test("cartao desmarcado: nao preenche nem mexe no parcelamento", () => {
   const app = preparar("AA");
   app.aplicarParcelamentoDaCia();
   assert.equal($(app, "payParcel").value, "1x");
+  app.close();
+});
+
+test("dados: TP = 10x sem juros, mesmos cartoes e condicao do cartao no texto do e-mail", () => {
+  const app = novoApp();
+  assert.equal(app.eval('parcelamentoDaCia("TP").semJuros'), 10);
+  assert.equal(app.eval('textoCartoesDoEmail(parcelamentoDaCia("TP"))'), "Amex, Diners, Visa, Mastercard e Elo; cartões emitidos no Brasil; pessoa física parcela, corporativo somente à vista");
+  assert.equal(app.eval('textoCartoesDoEmail(parcelamentoDaCia("AA"))'), "Amex, Diners, Visa, Mastercard e Elo");
+  assert.equal(app.eval('textoCartoesDoEmail(null)'), "");
+  app.close();
+});
+
+test("e-mail da AF/KL traz a condicao 'somente cartoes de pessoa fisica emitidos no Brasil'; o da AA nao", () => {
+  for (const [cia, tem] of [["AF", true], ["KL", true], ["AA", false]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal(/somente cartões de pessoa física emitidos no Brasil/.test(gerar(app)), tem, cia);
+    app.close();
+  }
+});
+
+test("aviso do operador (NDC) aparece embaixo do parcelamento para AF/KL e nunca no e-mail", () => {
+  const app = preparar("AF");
+  assert.equal($(app, "hintParcel").hidden, true, "sem cartao marcado, sem aviso");
+  marcarCartao(app);
+  assert.equal($(app, "hintParcel").hidden, false);
+  assert.match($(app, "hintParcel").textContent, /NDC.*POS interno da RA/);
+  assert.equal(/POS interno/.test(gerar(app)), false, "o aviso nao vai no e-mail");
+  app.close();
+  const aa = preparar("AA");
+  marcarCartao(aa);
+  assert.equal($(aa, "hintParcel").hidden, true, "AA nao tem aviso");
+  aa.close();
+});
+
+test("trechos de outra cia fora do grupo online: so a funcao do nucleo (sem repetir, ignora terrestre)", () => {
+  const app = novoApp();
+  const r = JSON.parse(app.eval(`JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("TP"),
+    [{airline:"TP"},{airline:"LH"},{airline:"5K"},{airline:"lh"},{airline:"XX",surface:true},{airline:"JJ"}]))`));
+  assert.deepEqual(r, ["LH"]);
+  assert.deepEqual(JSON.parse(app.eval('JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("AA"), [{airline:"LH"}]))')), [], "AA nao tem grupo online");
+  app.close();
+});
+
+test("TAP com trecho de outra cia: aviso so para o operador sobre offline ate 30%; nao bloqueia nem vai no e-mail", () => {
+  const app = preparar("TP");
+  // o exemplo e todo LA (addon permitido); troca por LH (offline de verdade)
+  const lh = $(app, "itin").value.replace(/\bLA(\d{3,4})/g, "LH$1").replace(/\/DCLA/g, "/DCLH");
+  $(app, "itin").value = lh; $(app, "maskADT").value = lh;
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "10x");
+  const avisos = app.eval("validateQuoteInput()").filter((i) => i.id === "payParcel");
+  assert.ok(avisos.length >= 1, "trecho LH em TAP deveria avisar");
+  assert.match(avisos[0].message, /Trecho\(s\) de: LH/);
+  // o exemplo original (so LA, addon no Brasil) nao avisa
+  const ok = preparar("TP");
+  marcarCartao(ok);
+  assert.equal(ok.eval("validateQuoteInput()").filter((i) => i.id === "payParcel").length, 0);
+  ok.close();
+  assert.ok(avisos.every((a) => a.level === "warning"));
+  assert.match(avisos[0].message, /TAP só parcela com offline até 30%/);
+  assert.equal(/offline até 30%/.test(gerar(app)), false);
   app.close();
 });

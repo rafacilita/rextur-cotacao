@@ -49,7 +49,8 @@ function collectPayment(){
   if($("payCartao").checked){
     const p = $("payParcel").value || "1x";
     const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
-    const cartoes = regra && regra.cartoes.length ? " — " + nomesDosCartoes(regra.cartoes) : "";
+    const texto = textoCartoesDoEmail(regra);
+    const cartoes = texto ? " — " + texto : "";
     parts.push(`Cartão de crédito (${p} sem juros${cartoes})`);
   }
   if($("payDeposito").checked) parts.push("Transferência Bancária");
