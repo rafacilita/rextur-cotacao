@@ -28,7 +28,7 @@ const gerar = (app) => { app.build(); return $(app, "preview").dataset.html; };
 test("dados: AA = 6x sem juros e cinco cartoes; cia sem regra = null; nomes legiveis", () => {
   const app = novoApp();
   assert.deepEqual(JSON.parse(app.eval('JSON.stringify(parcelamentoDaCia("aa"))')), { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] });
-  assert.equal(app.eval('parcelamentoDaCia("LH")'), null);
+  assert.equal(app.eval('parcelamentoDaCia("KE")'), null);
   assert.equal(app.eval('parcelamentoDaCia("")'), null);
   assert.equal(app.eval('parcelamentoDaCia("constructor")'), null);
   assert.equal(app.eval('nomesDosCartoes(["AX","DC","VI","MC","EL"])'), "Amex, Diners, Visa, Mastercard e Elo");
@@ -74,7 +74,7 @@ test("o operador troca o numero de parcelas: a escolha dele vale e nao e sobresc
 });
 
 test("cia sem regra cadastrada: nada muda (o campo segue manual) e o e-mail nao traz lista de cartoes", () => {
-  const app = preparar("LH");
+  const app = preparar("KE");
   marcarCartao(app);
   assert.equal($(app, "payParcel").value, "1x");
   const email = gerar(app);
@@ -344,5 +344,49 @@ test("grupo online: LATAM aceita LA/JJ/PZ; AR aceita AU; AZ nao aceita codeshare
   assert.deepEqual(f("JJ", ["LA", "PZ", "AA"]), ["AA"]);
   assert.deepEqual(f("AR", ["AU", "LA"]), ["LA"]);
   assert.deepEqual(f("AZ", ["AD", "LH"]), ["LH"]);
+  app.close();
+});
+
+test("lote 04/12 (TK, LX, LH, SA, H2, QR, ET, EK, OB, NH): valor automatico e cartoes no e-mail", () => {
+  // o exemplo comeca em MXP (fora do Brasil): LX, LH e SA so parcelam saindo do Brasil
+  for (const [cia, n, re] of [
+    ["TK", "5x", /Cartão de crédito \(5x sem juros — Amex, Visa, Mastercard e Elo\)/],
+    ["LX", "1x", /Cartão de crédito \(1x sem juros — Amex, Diners, Visa e Mastercard; somente cartões de pessoa física emitidos no Brasil\)/],
+    ["LH", "1x", /Cartão de crédito \(1x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartões de pessoa física/],
+    ["SA", "1x", /Cartão de crédito \(1x sem juros — Amex, Diners, Visa, Mastercard, Elo e Hipercard\)/],
+    ["H2", "3x", /Cartão de crédito \(3x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/],
+    ["QR", "5x", /Cartão de crédito \(5x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartões emitidos no Brasil\)/],
+    ["ET", "6x", /Cartão de crédito \(6x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/],
+    ["EK", "9x", /Cartão de crédito \(9x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartões de pessoa física/],
+    ["OB", "6x", /Cartão de crédito \(6x sem juros — Visa e Mastercard; somente cartões de pessoa física emitidos no Brasil; Amex somente à vista\)/],
+    ["NH", "5x", /Cartão de crédito \(5x sem juros — Amex, Diners, Visa e Mastercard\)/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    const email = gerar(app);
+    assert.match(email, re, cia);
+    assert.equal(/USD 400|USD 50|R\$ 60,00|R\$ 150,00|R\$ 100,00|NH205|OTATO/.test(email), false, cia + ": avisos nao vao no e-mail");
+    app.close();
+  }
+});
+
+test("LX/LH/SA saindo do Brasil: 5x/5x/10x", () => {
+  for (const [cia, n] of [["LX", "5x"], ["LH", "5x"], ["SA", "10x"]]) {
+    const app = preparar(cia);
+    const linha = "1 LA8072H 05JAN 2 GRUMXP*SS2  1800  0915   06JAN 3 /DCLA /E";
+    $(app, "itin").value = linha; $(app, "maskADT").value = linha;
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    app.close();
+  }
+});
+
+test("lote 04/12: grupo online (TK so TK; OB so OB; EK aceita LATAM; NH sem grupo)", () => {
+  const app = novoApp();
+  const f = (c, l) => JSON.parse(app.eval(`JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("${c}"), [${l.map((a) => `{airline:"${a}"}`).join(",")}]))`));
+  assert.deepEqual(f("TK", ["TK", "LA"]), ["LA"]);
+  assert.deepEqual(f("OB", ["OB", "LA"]), ["LA"]);
+  assert.deepEqual(f("EK", ["EK", "LA", "LH"]), ["LH"]);
+  assert.deepEqual(f("NH", ["NH", "LH"]), []);
   app.close();
 });
