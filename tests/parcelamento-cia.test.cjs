@@ -227,3 +227,48 @@ test("UA e DL: lembrete do minimo (so operador, nunca no e-mail) e aviso de offl
     app.close();
   }
 });
+
+test("nucleo: teto de origem fora do Brasil so existe em BA e IB; origemForaDoBrasil le o primeiro trecho aereo", () => {
+  const app = novoApp();
+  assert.equal(app.eval('tetoSemJuros(parcelamentoDaCia("BA"), false)'), 10);
+  assert.equal(app.eval('tetoSemJuros(parcelamentoDaCia("BA"), true)'), 5);
+  assert.equal(app.eval('tetoSemJuros(parcelamentoDaCia("IB"), true)'), 5);
+  assert.equal(app.eval('tetoSemJuros(parcelamentoDaCia("AA"), true)'), 6, "AA nao tem teto proprio de origem fora");
+  assert.equal(app.eval('tetoSemJuros(null, true)'), 0);
+  assert.equal(app.eval('origemForaDoBrasil([{org:"GRU",dst:"LIS"}])'), false);
+  assert.equal(app.eval('origemForaDoBrasil([{org:"LIS",dst:"GRU"}])'), true);
+  assert.equal(app.eval('origemForaDoBrasil([{surface:true,org:"LIS"},{org:"GRU"}])'), false, "ignora terrestre");
+  assert.equal(app.eval('origemForaDoBrasil([])'), false);
+  app.close();
+});
+
+test("BA: 10x saindo do Brasil e 5x saindo de fora; sem Elo; condicao do cartao no e-mail", () => {
+  // o exemplo comeca em MXP (fora do Brasil)
+  const fora = preparar("BA");
+  marcarCartao(fora);
+  assert.equal($(fora, "payParcel").value, "5x");
+  const email = gerar(fora);
+  assert.match(email, /Cartão de crédito \(5x sem juros — Amex, Diners, Visa e Mastercard; somente cartões emitidos no Brasil e de pessoa física\)/);
+  assert.equal(/\bElo\b/.test(email), false);
+  fora.close();
+  // saindo do Brasil: troca o itinerario por um que comeca em GRU
+  const br = preparar("BA");
+  const linha = "1 LA8072H 05JAN 2 GRUMXP*SS2  1800  0915   06JAN 3 /DCLA /E";
+  $(br, "itin").value = linha; $(br, "maskADT").value = linha;
+  marcarCartao(br);
+  assert.equal($(br, "payParcel").value, "10x");
+  br.close();
+});
+
+test("IB: 10x do Brasil e 5x de fora; aviso acima do teto cita a origem fora do Brasil; sem aviso de NDC (parcela via GDS e NDC)", () => {
+  const app = preparar("IB");
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "5x");
+  assert.equal(/NDC/.test($(app, "hintParcel").textContent), false);
+  assert.match($(app, "hintParcel").textContent, /origem fora do Brasil parcela em até 5x/);
+  $(app, "payParcel").value = "8x"; $(app, "payParcel").dispatchEvent(new app.Event("change", { bubbles: true }));
+  const msg = app.eval("validateQuoteInput()").filter((i) => i.id === "payParcel").map((i) => i.message).join("|");
+  assert.match(msg, /até 5x sem juros \(origem fora do Brasil\)/);
+  assert.match(gerar(app), /Cartão de crédito \(8x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartões de pessoa física emitidos no Brasil\)/);
+  app.close();
+});

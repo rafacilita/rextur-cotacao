@@ -4,6 +4,7 @@
 // Dados preenchidos aos poucos, cia por cia, com as tabelas operacionais que o usuario envia. Cia que nao esta aqui = o campo de
 // parcelamento continua manual, como sempre foi.
 //   semJuros      : maximo de parcelas SEM juros no parcelamento padrao da cia (a taxa de embarque e cobrada na 1a parcela).
+//   semJurosOrigemExterior: teto quando o itinerario comeca FORA do Brasil, se for diferente (BA e IB: 10x do Brasil, 5x de fora).
 //   cartoes       : codigos dos cartoes aceitos (aparecem no e-mail da agencia, por decisao do usuario em 04/12/2026).
 //   cartaoObs     : condicao do cartao que tambem vai no e-mail (ex.: "somente cartoes de pessoa fisica emitidos no Brasil").
 //   avisoOperador : texto SO para o operador, embaixo do campo de parcelamento (nunca no e-mail).
@@ -21,6 +22,10 @@
 //     UA Express; trem conta como offline); offline ate 50% = so a vista. Addon JJ, LA, G3, AD.
 //   DL (04/12/2026): ate 6x sem juros so em VI, MC, DC e AX (SEM Elo); tarifa minima USD 300 por pax; so parcela 100% DL (addon so LA, JJ, G3 na
 //     mesma base tarifaria do internacional); offline ate 50% = so a vista.
+//   BA (04/12/2026): origem Brasil ate 10x, origem fora ate 5x, sem juros, so AX, VI, MC e DC (SEM Elo); cartoes emitidos no Brasil e de pessoa
+//     fisica; online 100% ou 70% parcelam igual; offline so ate 30%; BA conta IB e codeshare (inclusive JJ/LA) como online; addon G3, JJ, LA.
+//   IB (04/12/2026): origem Brasil ate 10x, origem fora ate 5x, sem juros, AX, VI, MC, DC e EL; cartao de pessoa fisica emitido no Brasil;
+//     parcela normal via GDS e NDC (a nota de 2024 "NDC so a vista" foi substituida em 28/05/2025); offline so ate 30%; BA conta como online.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -50,6 +55,20 @@ const PARCELAMENTO_POR_CIA = {
     grupoOnline: ["DL", "LA", "JJ", "G3"],
     avisoOffline: "DL só parcela com 100% DL (addon só LA, JJ ou G3, na mesma base tarifária do internacional). Offline, até 50%, é só à vista. Confira.",
   },
+  BA: {
+    semJuros: 10, semJurosOrigemExterior: 5, cartoes: ["AX", "DC", "VI", "MC"],
+    cartaoObs: "somente cartões emitidos no Brasil e de pessoa física",
+    avisoOperador: "BA: origem fora do Brasil parcela em até 5x sem juros. A BA não aceita dupla forma de pagamento (só cartão ou faturado).",
+    grupoOnline: ["BA", "IB", "JJ", "LA", "G3"],
+    avisoOffline: "BA só parcela com pelo menos 70% online (BA ou IB; codeshare, inclusive JJ/LA, conta como online; no máximo 2 trechos domésticos de addon). Acima de 30% de offline, consulte a cia. Confira.",
+  },
+  IB: {
+    semJuros: 10, semJurosOrigemExterior: 5, cartoes: CARTOES_PADRAO,
+    cartaoObs: "somente cartões de pessoa física emitidos no Brasil",
+    avisoOperador: "IB: origem fora do Brasil parcela em até 5x sem juros.",
+    grupoOnline: ["IB", "BA", "JJ", "LA", "G3"],
+    avisoOffline: "IB só parcela com pelo menos 70% online (IB ou BA; codeshare, inclusive JJ/LA, conta como online). Acima de 30% de offline, consulte a cia. Confira.",
+  },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
     cartaoObs: "cartões emitidos no Brasil; pessoa física parcela, corporativo somente à vista",
@@ -59,6 +78,19 @@ const PARCELAMENTO_POR_CIA = {
 };
 
 const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo" };
+
+// Teto sem juros para este itinerario: o de origem fora do Brasil, quando a cia tem um e o itinerario comeca fora.
+function tetoSemJuros(regra, origemExterior){
+  if(!regra) return 0;
+  return origemExterior && regra.semJurosOrigemExterior ? regra.semJurosOrigemExterior : regra.semJuros;
+}
+
+// O primeiro trecho aereo sai de aeroporto conhecido FORA do Brasil? (mesma ideia da mandataria, 31)
+function origemForaDoBrasil(segs){
+  const primeiro = (segs || []).find(s => s && !s.surface && s.org);
+  if(!primeiro) return false;
+  return !AEROPORTOS_BRASIL.has(primeiro.org) && Object.prototype.hasOwnProperty.call(IATA_NAMES, primeiro.org);
+}
 
 // null quando a cia nao tem regra cadastrada.
 function parcelamentoDaCia(cod){
