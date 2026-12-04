@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="ca0fff3" />
+  <meta name="build" content="fe277f3" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1113,7 +1113,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build ca0fff3</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build fe277f3</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2473,6 +2473,10 @@ function facilidadesDaCia(cod){
 //     fisica; online 100% ou 70% parcelam igual; offline so ate 30%; BA conta IB e codeshare (inclusive JJ/LA) como online; addon G3, JJ, LA.
 //   IB (04/12/2026): origem Brasil ate 10x, origem fora ate 5x, sem juros, AX, VI, MC, DC e EL; cartao de pessoa fisica emitido no Brasil;
 //     parcela normal via GDS e NDC (a nota de 2024 "NDC so a vista" foi substituida em 28/05/2025); offline so ate 30%; BA conta como online.
+//   AC (04/12/2026): ate 6x sem juros so em VI, MC, AX e DC (SEM Elo); parcela minima USD 30; origem fora do Brasil so parcela se o destino
+//     for o Brasil; trecho interno Canada/EUA e rotas com offline = a vista; online AC (inclui Express/Rouge, 9M); addon JJ, LA, G3, AD.
+//   AM (04/12/2026): ate 12x sem juros so em VI, MC, DC e AX (Elo suspenso); cartao emitido no Brasil e de pessoa fisica; parcela minima
+//     R$ 80; offline ate 20% parcela, acima disso a vista; passes internos (Superplan, SkyTeam Mexico Pass) a vista; addon JJ, LA, G3, AD.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -2515,6 +2519,19 @@ const PARCELAMENTO_POR_CIA = {
     avisoOperador: "IB: origem fora do Brasil parcela em até 5x sem juros.",
     grupoOnline: ["IB", "BA", "JJ", "LA", "G3"],
     avisoOffline: "IB só parcela com pelo menos 70% online (IB ou BA; codeshare, inclusive JJ/LA, conta como online). Acima de 30% de offline, consulte a cia. Confira.",
+  },
+  AC: {
+    semJuros: 6, cartoes: ["AX", "DC", "VI", "MC"],
+    avisoOperador: "AC: parcela mínima de USD 30,00. Origem fora do Brasil só parcela se o destino for o Brasil; trecho interno Canadá/EUA e rotas com offline são à vista.",
+    grupoOnline: ["AC", "9M", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "AC só parcela rotas 100% online (AC, Express e Rouge). Rotas com offline são só à vista. Confira.",
+  },
+  AM: {
+    semJuros: 12, cartoes: ["AX", "DC", "VI", "MC"],
+    cartaoObs: "somente cartões emitidos no Brasil e de pessoa física",
+    avisoOperador: "AM: parcela mínima de R$ 80,00. Passes internos (Superplan, SkyTeam México Pass) são à vista.",
+    grupoOnline: ["AM", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "AM só parcela com até 20% de offline (codeshare JJ AM7800/AM7822 conta como online). Acima disso é só à vista. Confira.",
   },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,

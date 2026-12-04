@@ -272,3 +272,20 @@ test("IB: 10x do Brasil e 5x de fora; aviso acima do teto cita a origem fora do 
   assert.match(gerar(app), /Cartão de crédito \(8x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartões de pessoa física emitidos no Brasil\)/);
   app.close();
 });
+
+test("AC = 6x sem Elo e AM = 12x sem Elo com condicao do cartao; minimos so no hint do operador", () => {
+  for (const [cia, n, re, min] of [["AC", "6x", /Cartão de crédito \(6x sem juros — Amex, Diners, Visa e Mastercard\)/, /USD 30,00/], ["AM", "12x", /Cartão de crédito \(12x sem juros — Amex, Diners, Visa e Mastercard; somente cartões emitidos no Brasil e de pessoa física\)/, /R\$ 80,00/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    assert.match(gerar(app), re, cia);
+    assert.match($(app, "hintParcel").textContent, min, cia);
+    assert.equal(/USD 30,00|R\$ 80,00/.test(gerar(app)), false, cia + ": minimo nao vai no e-mail");
+    assert.equal(app.eval("validateQuoteInput()").filter((i) => i.id === "payParcel").length, 0, cia + " so addon LA: sem aviso");
+    const lh = $(app, "itin").value.replace(/\bLA(\d{3,4})/g, "LH$1").replace(/\/DCLA/g, "/DCLH");
+    $(app, "itin").value = lh; $(app, "maskADT").value = lh;
+    const av = app.eval("validateQuoteInput()").filter((i) => i.id === "payParcel");
+    assert.ok(av.length >= 1 && /Trecho\(s\) de: LH/.test(av[0].message), cia + " com LH deveria avisar");
+    app.close();
+  }
+});
