@@ -17,6 +17,10 @@
 //     origem Brasil com "outros destinos" so parcela se 100% online (trechos curtos offline dentro do mesmo continente tambem parcelam).
 //   TP (04/12/2026): ate 10x sem juros; cartoes emitidos no Brasil, pessoa fisica (corporativo so a vista); so parcela com offline ate 30%
 //     (voo code share com 5K conta como online); saida que nao seja TP ou offline acima de 30% = a vista.
+//   UA (04/12/2026): ate 5x sem juros (VI, MC, DC, AX, EL); parcela minima USD 50 por transacao; so parcela 100% online (codeshare so
+//     UA Express; trem conta como offline); offline ate 50% = so a vista. Addon JJ, LA, G3, AD.
+//   DL (04/12/2026): ate 6x sem juros so em VI, MC, DC e AX (SEM Elo); tarifa minima USD 300 por pax; so parcela 100% DL (addon so LA, JJ, G3 na
+//     mesma base tarifaria do internacional); offline ate 50% = so a vista.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -33,6 +37,18 @@ const PARCELAMENTO_POR_CIA = {
     avisoOperador: "Em emissão NDC o parcelamento só vale no POS interno da RA.",
     grupoOnline: ["AF", "KL", "JJ", "LA", "G3"],
     avisoOffline: "AF/KL só parcelam com 100% online (voo de outra cia, exceto addon JJ/LA/G3 no Brasil, só parcela em trechos curtos dentro do mesmo continente). Confira.",
+  },
+  UA: {
+    semJuros: 5, cartoes: CARTOES_PADRAO,
+    avisoOperador: "UA: parcela mínima de USD 50,00 por transação. Trem conta como offline (à vista).",
+    grupoOnline: ["UA", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "UA só parcela com 100% online (codeshare só UA Express; trem conta como offline). Offline, até 50%, é só à vista. Confira.",
+  },
+  DL: {
+    semJuros: 6, cartoes: ["AX", "DC", "VI", "MC"],
+    avisoOperador: "DL: tarifa mínima de USD 300,00 por passageiro para parcelar (com 2 ou mais passageiros e um só cartão, vale o total acima de USD 300,00).",
+    grupoOnline: ["DL", "LA", "JJ", "G3"],
+    avisoOffline: "DL só parcela com 100% DL (addon só LA, JJ ou G3, na mesma base tarifária do internacional). Offline, até 50%, é só à vista. Confira.",
   },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,

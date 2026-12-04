@@ -195,3 +195,35 @@ test("TAP com trecho de outra cia: aviso so para o operador sobre offline ate 30
   assert.equal(/offline até 30%/.test(gerar(app)), false);
   app.close();
 });
+
+test("UA = 5x e DL = 6x sem juros, preenchidos sozinhos; DL nao aceita Elo (so Amex, Diners, Visa e Mastercard)", () => {
+  const ua = preparar("UA");
+  marcarCartao(ua);
+  assert.equal($(ua, "payParcel").value, "5x");
+  assert.match(gerar(ua), /Cartão de crédito \(5x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/);
+  ua.close();
+  const dl = preparar("DL");
+  marcarCartao(dl);
+  assert.equal($(dl, "payParcel").value, "6x");
+  const email = gerar(dl);
+  assert.match(email, /Cartão de crédito \(6x sem juros — Amex, Diners, Visa e Mastercard\)/);
+  assert.equal(/Elo/.test(email.replace(/Telo|Bello/g, "")), false, "DL nao aceita Elo");
+  dl.close();
+});
+
+test("UA e DL: lembrete do minimo (so operador, nunca no e-mail) e aviso de offline com trecho de outra cia", () => {
+  for (const [cia, min, ate] of [["UA", /parcela mínima de USD 50,00/, 5], ["DL", /tarifa mínima de USD 300,00 por passageiro/, 6]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.match($(app, "hintParcel").textContent, min, cia);
+    assert.equal(/USD 50,00|USD 300,00/.test(gerar(app)), false, cia + ": minimo nao vai no e-mail");
+    // o exemplo e todo LA (addon permitido): sem aviso; com LH (offline de verdade): avisa
+    assert.equal(app.eval("validateQuoteInput()").filter((i) => i.id === "payParcel").length, 0, cia + " so addon LA: sem aviso");
+    const lh = $(app, "itin").value.replace(/\bLA(\d{3,4})/g, "LH$1").replace(/\/DCLA/g, "/DCLH");
+    $(app, "itin").value = lh; $(app, "maskADT").value = lh;
+    const av = app.eval("validateQuoteInput()").filter((i) => i.id === "payParcel");
+    assert.ok(av.length >= 1 && /Trecho\(s\) de: LH/.test(av[0].message), cia + " com LH deveria avisar");
+    assert.match(av[0].message, /Offline, até 50%, é só à vista/);
+    app.close();
+  }
+});
