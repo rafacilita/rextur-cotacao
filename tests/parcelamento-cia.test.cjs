@@ -289,3 +289,31 @@ test("AC = 6x sem Elo e AM = 12x sem Elo com condicao do cartao; minimos so no h
     app.close();
   }
 });
+
+test("AV = 10x e UX = 10x com cinco cartoes; CM = 6x; AV traz a condicao do cartao; avisos so do operador", () => {
+  for (const [cia, n, re] of [
+    ["AV", "10x", /Cartão de crédito \(10x sem juros — Amex, Diners, Visa, Mastercard e Elo; somente cartão de pessoa física emitido no Brasil; cartão corporativo e internacional somente à vista\)/],
+    ["CM", "6x", /Cartão de crédito \(6x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/],
+    ["UX", "10x", /Cartão de crédito \(10x sem juros — Amex, Diners, Visa, Mastercard e Elo\)/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    const email = gerar(app);
+    assert.match(email, re, cia);
+    assert.equal(/R\$ 50,00|COPA230|NDC é só/.test(email), false, cia + ": avisos nao vao no e-mail");
+    app.close();
+  }
+  const app = preparar("CM");
+  marcarCartao(app);
+  assert.match($(app, "hintParcel").textContent, /R\$ 50,00/);
+  app.close();
+});
+
+test("AV, CM e UX: grupo online (CM aceita LA; AV e UX nao)", () => {
+  const app = novoApp();
+  const f = (c) => JSON.parse(app.eval(`JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("${c}"), [{airline:"LA"},{airline:"2K"},{airline:"UX"}]))`));
+  assert.deepEqual(f("CM"), ["2K", "UX"]);
+  assert.deepEqual(f("AV"), ["LA", "UX"]);
+  assert.deepEqual(f("UX"), ["LA", "2K"]);
+  app.close();
+});

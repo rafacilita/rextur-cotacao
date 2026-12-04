@@ -30,6 +30,12 @@
 //     for o Brasil; trecho interno Canada/EUA e rotas com offline = a vista; online AC (inclui Express/Rouge, 9M); addon JJ, LA, G3, AD.
 //   AM (04/12/2026): ate 12x sem juros so em VI, MC, DC e AX (Elo suspenso); cartao emitido no Brasil e de pessoa fisica; parcela minima
 //     R$ 80; offline ate 20% parcela, acima disso a vista; passes internos (Superplan, SkyTeam Mexico Pass) a vista; addon JJ, LA, G3, AD.
+//   AV (04/12/2026): ate 10x sem juros (VI, MC, DC, AX, EL); so cartao de pessoa fisica emitido no Brasil (corporativo, internacional e NDC = a vista);
+//     sem parcela minima nas placas 134/530/133; online 100% grupo AVTA (codeshare so 2K; addon G3); destinos "todos" aceitam offline ate 50%, e o
+//     parcelamento vale se o offline nao passar de 40% da tarifa (calculo pela milhagem: o RF nao abre sozinho).
+//   CM (04/12/2026): ate 6x sem juros (AX, DC, MC, VI; EL so no GDS, NDC nao aceita Elo); parcela minima R$ 50; online 51% (offline ate 49%, pela
+//     tarifa se houver quebra tarifaria, pela milhagem se nao houver); addon G3, AD, LA. Na NDC com condicao especifica e online 100%.
+//   UX (04/12/2026): ate 10x sem juros (VI, MC, DC, AX, EL) so com 100% online UX; fora disso a vista; sem parcela minima.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -85,6 +91,24 @@ const PARCELAMENTO_POR_CIA = {
     avisoOperador: "AM: parcela mínima de R$ 80,00. Passes internos (Superplan, SkyTeam México Pass) são à vista.",
     grupoOnline: ["AM", "JJ", "LA", "G3", "AD"],
     avisoOffline: "AM só parcela com até 20% de offline (codeshare JJ AM7800/AM7822 conta como online). Acima disso é só à vista. Confira.",
+  },
+  AV: {
+    semJuros: 10, cartoes: CARTOES_PADRAO,
+    cartaoObs: "somente cartão de pessoa física emitido no Brasil; cartão corporativo e internacional somente à vista",
+    avisoOperador: "AV: emissão NDC é só à vista. Estoque 134/530/133 sem parcela mínima.",
+    grupoOnline: ["AV", "2K", "G3"],
+    avisoOffline: "AV parcela com 100% online (grupo AVTA; codeshare só 2K; addon G3). Em destinos \"todos\" é permitido offline até 40% da tarifa (calculado pela milhagem; o RF não abre sozinho); acima disso é à vista. Confira.",
+  },
+  CM: {
+    semJuros: 6, cartoes: CARTOES_PADRAO,
+    avisoOperador: "CM: parcela mínima de R$ 50,00. Em emissão NDC o Elo não é aceito. Não emitir no formulário COPA230 se passar de 49% de offline.",
+    grupoOnline: ["CM", "G3", "AD", "LA"],
+    avisoOffline: "CM só parcela com pelo menos 51% online (offline até 49%, pela tarifa se houver quebra tarifária, pela milhagem se não houver; addon G3, AD, LA). Confira.",
+  },
+  UX: {
+    semJuros: 10, cartoes: CARTOES_PADRAO,
+    grupoOnline: ["UX"],
+    avisoOffline: "UX só parcela com 100% online UX. Com offline é só à vista. Confira.",
   },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
