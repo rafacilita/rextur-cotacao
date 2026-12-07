@@ -56,10 +56,15 @@ const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const CIAS_HR = "A3 EI M0 AR AM AW 8U AH KC UU BT BP 2J AC TX 3C HF EN GL AI FL NX MK PX 4N P4 YP GZ HC HM VT TN TC TS ZW UM SB TL VF AS NH Z8 Z7 IZ OZ KP 5O RC GR HZ OS YK AV LR 2K 9V J2 S4 AD J4 UP QH PG JD B2 2T BG NT OB BE SN FB MO QC KR K6 9K BW CX KX 5Z CI MU H5 DE LF CM SS OU CU CY DZ ZE 2D MS LY EK E7 ET EY YU 9F EW BR FN FJ AY 8D FZ XY 5F FP FA GA D4 A9 G3 HB GF HR HU 2L H9 H4 UO HX MR FI JY 6H AZ JL NU J9 QD 7C JQ GK R5 3J HO RQ KQ KM KE KU B0 QV LA JJ XL PZ LP 5L TM FC LM LO 8L LH LG MD MH Q2 AE L6 2M OM ME M9 C6 8M UB NO RA NE NP DD 5N Y7 N4 BJ OA 8P PB P6 PE PR PU CG PD PW P0 HH QR WZ AT BI RJ 7R WB S7 F2 OV SP SV DV TR D2 SC FM ZH 3U SQ H2 H8 GQ DO QS IE SZ SA 9X WN SG UL LE 2I JX 9G XQ S6 PY LX DT TA 5U RO TG VZ GS TV TJ R2 9N OR TB TK UR B7 UN U6 UQ UT HY V4 VJ VN VG VS VA UK V7 VY WS WF WM 7W 2W MF YC YE ZN".split(" ");
 const CIAS_GP = "7P VE D3 D9 DN 8J RN 8D R2 H4 QI QM 3Q PQ TD 8B VJ VP EB A3 AH KC UU BT 2J SB TX KS XK HF KM 9U 4N P4 HC HM TN TC AP Z8 Z7 TK GP IZ KP 5O AV LR 2K T0 9V J2 PG ID OD JD BG NT 0B MO QC K6 C2 5Z WX H5 SS CY DZ MS ET FJ FZ BF GA A9 G3 GF HA HX JY AZ 7C R5 RQ KQ KE KY KU TM QV LG MD MH L6 ME 8M RA OA PB PR CG P3 PD PW WZ AT BI RJ WB SP S4 SV DV SC 3U H2 ML IE SZ SA SG UL PY TA VR DT 5U TP RO TG SL UR PS HY VN VG V7".split(" ");
 
-// Plataformas em que a cia pode ser tarifada: [] = so emissao direta.
+// Cias com escritorio no Brasil e emissao direta (as que ja tem tabela no app): NUNCA sao emitidas por HR/GP (decisao de 07/12/2026).
+const CIAS_DIRETAS = "4C 4M AA AC AD AF AM AR AV AZ BA CM DL DT EK ET G3 H2 IB JA JJ JL KE KL LA LH LP LX NH OB PZ QR SA TK TP UA UX WJ XL".split(" ");
+
+// Plataformas em que a cia pode ser tarifada: [] = so emissao direta. Cia fora da lista de diretas e presente nas listas
+// so emite por essas plataformas: uma unica = marca sozinho; HR e GP = o operador escolhe.
 function viasDaCia(cod){
   const c = String(cod || "").toUpperCase();
   const v = [];
+  if(CIAS_DIRETAS.indexOf(c) >= 0) return v;
   if(CIAS_HR.indexOf(c) >= 0) v.push("HR");
   if(CIAS_GP.indexOf(c) >= 0) v.push("GP");
   return v;

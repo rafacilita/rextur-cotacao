@@ -137,10 +137,16 @@ function validateQuoteInput(){
   if(typeof mandatariaDaTela === "function"){
     try{
       const m = mandatariaDaTela();
-      if(m.via && $("fldVia").value === m.via){
-        const pg = m.via === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
-        const fora = typeof viasDaCia === "function" && m.cia && viasDaCia(m.cia).indexOf(m.via) < 0 ? ` A cia ${m.cia} não consta na lista ${m.via}: confira.` : "";
-        add("fldVia", `Tarifado via ${m.via} identificado automaticamente (o GDS informa ${m.via} como validadora). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
+      const sel = $("fldVia"), v = sel.value, auto = sel.dataset.auto || "";
+      const vias = m.cia ? viasDaCia(m.cia) : [];
+      if(vias.length > 1 && !v){
+        add("fldVia", `A cia ${m.cia} só emite por HR (Hahn Air) ou GP (APG): informe por qual fornecedora foi tarifado.`, "error");
+      }else if(v && auto){
+        const pg = v === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
+        const origem = auto === "GDS" ? `o GDS informa ${v} como validadora` : `a cia só emite pela ${v}`;
+        let fora = "";
+        if(m.cia && vias.indexOf(v) < 0) fora = CIAS_DIRETAS.indexOf(m.cia) >= 0 ? ` A cia ${m.cia} tem emissão direta no Brasil, sem HR/GP: confira.` : ` A cia ${m.cia} não consta na lista ${v}: confira.`;
+        add("fldVia", `Tarifado via ${v} identificado automaticamente (${origem}). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
       }
     }catch(e){ /* sem itinerario valido: sem aviso */ }
   }

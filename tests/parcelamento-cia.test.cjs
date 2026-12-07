@@ -28,7 +28,7 @@ const gerar = (app) => { app.build(); return $(app, "preview").dataset.html; };
 test("dados: AA = 6x sem juros e cinco cartoes; cia sem regra = null; nomes legiveis", () => {
   const app = novoApp();
   assert.deepEqual(JSON.parse(app.eval('JSON.stringify(parcelamentoDaCia("aa"))')), { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] });
-  assert.equal(app.eval('parcelamentoDaCia("SQ")'), null);
+  assert.equal(app.eval('parcelamentoDaCia("QF")'), null);
   assert.equal(app.eval('parcelamentoDaCia("")'), null);
   assert.equal(app.eval('parcelamentoDaCia("constructor")'), null);
   assert.equal(app.eval('nomesDosCartoes(["AX","DC","VI","MC","EL"])'), "Amex, Diners, Visa, Mastercard e Elo");
@@ -74,7 +74,7 @@ test("o operador troca o numero de parcelas: a escolha dele vale e nao e sobresc
 });
 
 test("cia sem regra cadastrada: nada muda (o campo segue manual) e o e-mail nao traz lista de cartoes", () => {
-  const app = preparar("SQ");
+  const app = preparar("QF");
   marcarCartao(app);
   assert.equal($(app, "payParcel").value, "1x");
   const email = gerar(app);
@@ -454,41 +454,53 @@ test("JA: 6x so Visa e Mastercard nas rotas da tabela (nos dois sentidos, BUE = 
   app.close();
 });
 
-test("Tarifado via HR/GP: so aparece para cia das listas; HR = 1x Visa/Master; GP = so faturado, sem cartao", () => {
+test("HR/GP: cia com emissao direta nao tem o campo; cia de uma plataforma marca sozinho; cia das duas pergunta", () => {
   const via = (app, v) => { $(app, "fldVia").value = v; $(app, "fldVia").dispatchEvent(new app.Event("change", { bubbles: true })); };
-  // AA nao esta em nenhuma lista: campo escondido
-  let app = preparar("AA");
-  app.eval("atualizarViaDaTela()");
-  assert.equal($(app, "fldViaWrap").style.display, "none");
+  let app = novoApp();
+  assert.deepEqual(JSON.parse(app.eval('JSON.stringify(["TK", "AA", "LA", "OD", "EY", "A3", "GP"].map(viasDaCia))')), [[], [], [], ["GP"], ["HR"], ["HR", "GP"], ["GP"]]);
   app.close();
-  // TK esta em HR e GP; AD so em HR
-  app = novoApp();
-  assert.deepEqual(JSON.parse(app.eval('JSON.stringify([viasDaCia("TK"), viasDaCia("AD"), viasDaCia("AA"), viasDaCia("GP"), viasDaCia("JA")])')), [["HR", "GP"], ["HR"], [], ["GP"], []]);
-  app.close();
-  // HR: 1x, Visa e Mastercard, link do Quick Check so no hint
+  // cia direta (TK): campo escondido, regra propria
   app = preparar("TK");
   marcarCartao(app);
+  assert.equal($(app, "fldViaWrap").style.display, "none");
   assert.equal($(app, "payParcel").value, "5x");
-  app.eval("atualizarViaDaTela()");
+  app.close();
+  // so GP (OD): marca GP sozinho; sem cartao; e-mail so faturado
+  app = preparar("OD");
+  marcarCartao(app);
   assert.equal($(app, "fldViaWrap").style.display, "");
-  via(app, "HR");
+  assert.equal($(app, "fldVia").value, "GP");
+  assert.equal($(app, "fldVia").options[0].hidden, true, "nao existe 'direto' para cia so de plataforma");
   assert.equal($(app, "payParcel").value, "1x");
-  assert.equal($(app, "hintVia").hidden, false);
+  let email = gerar(app);
+  assert.equal(/Cartão de crédito/.test(email), false);
+  assert.match(email, /Faturado/);
+  const av = app.eval("validateQuoteInput()");
+  assert.ok(av.some((i) => i.id === "payCartao" && /GP \(APG\)/.test(i.message)));
+  assert.ok(av.some((i) => i.id === "fldVia" && /a cia só emite pela GP/.test(i.message)));
+  app.close();
+  // so HR (EY): marca HR sozinho, 1x Visa/Master, link do Quick Check so no hint
+  app = preparar("EY");
+  marcarCartao(app);
+  assert.equal($(app, "fldVia").value, "HR");
+  assert.equal($(app, "payParcel").value, "1x");
   assert.match($(app, "hintVia").innerHTML, /hahnair\.com\/pt/);
-  const emailHR = gerar(app);
-  assert.match(emailHR, /Cartão de crédito \(1x sem juros — Visa e Mastercard\)/);
-  assert.equal(/FXP\/R|hahnair|0,514748/.test(emailHR), false, "avisos nao vao no e-mail");
+  email = gerar(app);
+  assert.match(email, /Cartão de crédito \(1x sem juros — Visa e Mastercard\)/);
+  assert.equal(/FXP\/R|hahnair|0,514748/.test(email), false, "avisos nao vao no e-mail");
   assert.match($(app, "hintParcel").textContent, /FXP\/R,VC-HR/);
-  // GP: sem cartao no e-mail e aviso de validacao
+  app.close();
+  // nas duas listas (A3): pergunta; sem resposta = erro; respondida = ok
+  app = preparar("A3");
+  marcarCartao(app);
+  assert.equal($(app, "fldVia").value, "");
+  assert.equal($(app, "fldVia").options[0].textContent, "Escolha a fornecedora…");
+  assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "fldVia" && i.level === "error" && /HR \(Hahn Air\) ou GP/.test(i.message)));
   via(app, "GP");
+  assert.equal(app.eval("validateQuoteInput()").some((i) => i.id === "fldVia" && i.level === "error"), false);
   assert.equal($(app, "hintVia").hidden, true);
-  const emailGP = gerar(app);
-  assert.equal(/Cartão de crédito/.test(emailGP), false);
-  assert.match(emailGP, /Faturado/);
-  assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "payCartao" && /GP \(APG\)/.test(i.message)));
-  // voltando para Direto, a regra da propria cia
-  via(app, "");
-  assert.equal($(app, "payParcel").value, "5x");
+  via(app, "HR");
+  assert.equal($(app, "hintVia").hidden, false);
   app.close();
 });
 

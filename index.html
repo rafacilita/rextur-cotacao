@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="bc3fb0f" />
+  <meta name="build" content="3210288" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1124,7 +1124,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build bc3fb0f</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 3210288</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2517,10 +2517,15 @@ const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const CIAS_HR = "A3 EI M0 AR AM AW 8U AH KC UU BT BP 2J AC TX 3C HF EN GL AI FL NX MK PX 4N P4 YP GZ HC HM VT TN TC TS ZW UM SB TL VF AS NH Z8 Z7 IZ OZ KP 5O RC GR HZ OS YK AV LR 2K 9V J2 S4 AD J4 UP QH PG JD B2 2T BG NT OB BE SN FB MO QC KR K6 9K BW CX KX 5Z CI MU H5 DE LF CM SS OU CU CY DZ ZE 2D MS LY EK E7 ET EY YU 9F EW BR FN FJ AY 8D FZ XY 5F FP FA GA D4 A9 G3 HB GF HR HU 2L H9 H4 UO HX MR FI JY 6H AZ JL NU J9 QD 7C JQ GK R5 3J HO RQ KQ KM KE KU B0 QV LA JJ XL PZ LP 5L TM FC LM LO 8L LH LG MD MH Q2 AE L6 2M OM ME M9 C6 8M UB NO RA NE NP DD 5N Y7 N4 BJ OA 8P PB P6 PE PR PU CG PD PW P0 HH QR WZ AT BI RJ 7R WB S7 F2 OV SP SV DV TR D2 SC FM ZH 3U SQ H2 H8 GQ DO QS IE SZ SA 9X WN SG UL LE 2I JX 9G XQ S6 PY LX DT TA 5U RO TG VZ GS TV TJ R2 9N OR TB TK UR B7 UN U6 UQ UT HY V4 VJ VN VG VS VA UK V7 VY WS WF WM 7W 2W MF YC YE ZN".split(" ");
 const CIAS_GP = "7P VE D3 D9 DN 8J RN 8D R2 H4 QI QM 3Q PQ TD 8B VJ VP EB A3 AH KC UU BT 2J SB TX KS XK HF KM 9U 4N P4 HC HM TN TC AP Z8 Z7 TK GP IZ KP 5O AV LR 2K T0 9V J2 PG ID OD JD BG NT 0B MO QC K6 C2 5Z WX H5 SS CY DZ MS ET FJ FZ BF GA A9 G3 GF HA HX JY AZ 7C R5 RQ KQ KE KY KU TM QV LG MD MH L6 ME 8M RA OA PB PR CG P3 PD PW WZ AT BI RJ WB SP S4 SV DV SC 3U H2 ML IE SZ SA SG UL PY TA VR DT 5U TP RO TG SL UR PS HY VN VG V7".split(" ");
 
-// Plataformas em que a cia pode ser tarifada: [] = so emissao direta.
+// Cias com escritorio no Brasil e emissao direta (as que ja tem tabela no app): NUNCA sao emitidas por HR/GP (decisao de 07/12/2026).
+const CIAS_DIRETAS = "4C 4M AA AC AD AF AM AR AV AZ BA CM DL DT EK ET G3 H2 IB JA JJ JL KE KL LA LH LP LX NH OB PZ QR SA TK TP UA UX WJ XL".split(" ");
+
+// Plataformas em que a cia pode ser tarifada: [] = so emissao direta. Cia fora da lista de diretas e presente nas listas
+// so emite por essas plataformas: uma unica = marca sozinho; HR e GP = o operador escolhe.
 function viasDaCia(cod){
   const c = String(cod || "").toUpperCase();
   const v = [];
+  if(CIAS_DIRETAS.indexOf(c) >= 0) return v;
   if(CIAS_HR.indexOf(c) >= 0) v.push("HR");
   if(CIAS_GP.indexOf(c) >= 0) v.push("GP");
   return v;
@@ -5102,10 +5107,16 @@ function validateQuoteInput(){
   if(typeof mandatariaDaTela === "function"){
     try{
       const m = mandatariaDaTela();
-      if(m.via && $("fldVia").value === m.via){
-        const pg = m.via === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
-        const fora = typeof viasDaCia === "function" && m.cia && viasDaCia(m.cia).indexOf(m.via) < 0 ? ` A cia ${m.cia} não consta na lista ${m.via}: confira.` : "";
-        add("fldVia", `Tarifado via ${m.via} identificado automaticamente (o GDS informa ${m.via} como validadora). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
+      const sel = $("fldVia"), v = sel.value, auto = sel.dataset.auto || "";
+      const vias = m.cia ? viasDaCia(m.cia) : [];
+      if(vias.length > 1 && !v){
+        add("fldVia", `A cia ${m.cia} só emite por HR (Hahn Air) ou GP (APG): informe por qual fornecedora foi tarifado.`, "error");
+      }else if(v && auto){
+        const pg = v === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
+        const origem = auto === "GDS" ? `o GDS informa ${v} como validadora` : `a cia só emite pela ${v}`;
+        let fora = "";
+        if(m.cia && vias.indexOf(v) < 0) fora = CIAS_DIRETAS.indexOf(m.cia) >= 0 ? ` A cia ${m.cia} tem emissão direta no Brasil, sem HR/GP: confira.` : ` A cia ${m.cia} não consta na lista ${v}: confira.`;
+        add("fldVia", `Tarifado via ${v} identificado automaticamente (${origem}). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
       }
     }catch(e){ /* sem itinerario valido: sem aviso */ }
   }
@@ -6062,12 +6073,20 @@ function atualizarViaDaTela(){
     vias = m && m.cia ? viasDaCia(m.cia) : [];
     detectada = m && m.via ? m.via : "";
   }catch(e){ vias = []; }
+  const unica = vias.length === 1 ? vias[0] : "";   // cia que so emite por uma plataforma
+  const exclusiva = vias.length > 0;                // cia sem emissao direta
   if(detectada && vias.indexOf(detectada) < 0) vias.push(detectada);
-  // O GDS declara a plataforma (validadora HR/GP): marca sozinho, salvo se o operador ja escolheu outra.
-  if(detectada && sel.dataset.manual !== "1") sel.value = detectada;
+  if(sel.value && vias.indexOf(sel.value) < 0){ sel.value = ""; sel.dataset.manual = ""; }
+  // Marca sozinho (salvo escolha manual do operador): o GDS declara a validadora HR/GP, ou a cia so tem uma plataforma.
+  sel.dataset.auto = "";
+  if(sel.dataset.manual !== "1"){
+    if(detectada){ sel.value = detectada; sel.dataset.auto = "GDS"; }
+    else if(unica){ sel.value = unica; sel.dataset.auto = "UNICA"; }
+  }
   wrap.style.display = vias.length ? "" : "none";
   for(const o of sel.options) o.hidden = o.value !== "" && vias.indexOf(o.value) < 0;
-  if(sel.value && vias.indexOf(sel.value) < 0) sel.value = "";
+  sel.options[0].hidden = !!unica;
+  sel.options[0].textContent = exclusiva ? "Escolha a fornecedora…" : "Direto (emissão da cia)";
   if(sel.value === "HR"){
     hint.innerHTML = 'Confira se a emissão é possível para esta cia no mercado Brasil: <a href="https://www.hahnair.com/pt" target="_blank" rel="noopener">hahnair.com/pt</a> (Quick Check).';
     hint.hidden = false;
