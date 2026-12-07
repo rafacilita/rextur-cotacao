@@ -28,7 +28,7 @@ const gerar = (app) => { app.build(); return $(app, "preview").dataset.html; };
 test("dados: AA = 6x sem juros e cinco cartoes; cia sem regra = null; nomes legiveis", () => {
   const app = novoApp();
   assert.deepEqual(JSON.parse(app.eval('JSON.stringify(parcelamentoDaCia("aa"))')), { semJuros: 6, cartoes: ["AX", "DC", "VI", "MC", "EL"] });
-  assert.equal(app.eval('parcelamentoDaCia("KE")'), null);
+  assert.equal(app.eval('parcelamentoDaCia("SQ")'), null);
   assert.equal(app.eval('parcelamentoDaCia("")'), null);
   assert.equal(app.eval('parcelamentoDaCia("constructor")'), null);
   assert.equal(app.eval('nomesDosCartoes(["AX","DC","VI","MC","EL"])'), "Amex, Diners, Visa, Mastercard e Elo");
@@ -74,7 +74,7 @@ test("o operador troca o numero de parcelas: a escolha dele vale e nao e sobresc
 });
 
 test("cia sem regra cadastrada: nada muda (o campo segue manual) e o e-mail nao traz lista de cartoes", () => {
-  const app = preparar("KE");
+  const app = preparar("SQ");
   marcarCartao(app);
   assert.equal($(app, "payParcel").value, "1x");
   const email = gerar(app);
@@ -388,6 +388,26 @@ test("lote 04/12: grupo online (TK so TK; OB so OB; EK aceita LATAM; NH sem grup
   assert.deepEqual(f("OB", ["OB", "LA"]), ["LA"]);
   assert.deepEqual(f("EK", ["EK", "LA", "LH"]), ["LH"]);
   assert.deepEqual(f("NH", ["NH", "LH"]), []);
+  app.close();
+});
+
+test("KE: so a vista com cartoes e obs; DT: 4x Visa/Master, saindo do Brasil 4x, exemplo (MXP) a vista", () => {
+  for (const [cia, n, re] of [
+    ["KE", "1x", /Cartão de crédito \(1x sem juros — Amex, Diners, Visa e Mastercard; somente cartões de pessoa física ou corporativos emitidos no Brasil\)/],
+    ["DT", "1x", /Cartão de crédito \(1x sem juros — Visa e Mastercard; somente cartões emitidos no Brasil\)/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    const email = gerar(app);
+    assert.match(email, re, cia);
+    assert.equal(/OTATO|ATL\/JFK/.test(email), false, cia + ": avisos nao vao no e-mail");
+    app.close();
+  }
+  const app = preparar("DT");
+  const linha = "1 LA8072H 05JAN 2 GRUMXP*SS2  1800  0915   06JAN 3 /DCLA /E";
+  $(app, "itin").value = linha; $(app, "maskADT").value = linha;
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "4x");
   app.close();
 });
 

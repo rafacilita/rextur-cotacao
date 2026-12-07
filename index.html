@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="5baa1e6" />
+  <meta name="build" content="29df3ae" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1113,7 +1113,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 5baa1e6</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 29df3ae</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2494,6 +2494,8 @@ function facilidadesDaCia(cod){
 //   JA, JL, AD (07/12/2026): JA ate 6x sem juros so Visa e Mastercard (rotas listadas; sem dupla forma de pagamento); JL so a vista (a tabela nao
 //   cita cartoes); AD ate 10x sem juros (GDS: AX, DC, VI, MC; NDC/WebService tambem Elo e Hipercard), parcela minima R$ 120, Amex emitido no
 //   exterior so a vista, offline ate 30% (pelas milhas; ZI e YU contam como online).
+//   KE, DT (07/12/2026): KE so a vista (AX, DC, VI, MC; PF ou corporativo emitido no Brasil; sem dupla forma de pagamento); DT ate 4x sem juros
+//   so Visa e Mastercard emitidos no Brasil, so em voos 100% TAAG, origem fora do Brasil so a vista.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -2665,6 +2667,18 @@ const PARCELAMENTO_POR_CIA = {
     avisoOperador: "AD: parcela mínima de R$ 120,00. Via NDC/WebService também Elo e Hipercard (no GDS só Amex, Diners, Visa e Mastercard); 11x e 12x só com juros (1,99% a.m.); cartão Tudoazul Fidelidade até 12x sem juros só em rota 100% online, pedido por OP.",
     grupoOnline: ["AD", "ZI", "YU"],
     avisoOffline: "AD: no GDS permite até 30% de offline (calculado pelas milhas; ZI e YU contam como online; conferir acordo no Amadeus TGAD). Em voos long haul, só equipamento Azul. Confira.",
+  },
+  KE: {
+    semJuros: 1, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões de pessoa física ou corporativos emitidos no Brasil",
+    avisoOperador: "KE: a tabela informa só pagamento à vista, sem dupla forma de pagamento. Permite no máximo 50% de offline na emissão. Comissão e parcelamento só com tarifa through fare KE com ao menos 55% online (ou conexão ATL/JFK com codeshare DL).",
+    grupoOnline: ["KE"],
+    avisoOffline: "KE: permite no máximo 50% de offline (e codeshare não é permitido na reemissão). Confira.",
+  },
+  DT: {
+    semJuros: 4, semJurosOrigemExterior: 1, cartoes: ["VI", "MC"], cartaoObs: "somente cartões emitidos no Brasil",
+    avisoOperador: "DT: 2x, 3x e 4x sem juros (OTATO DT02, DT03, DT04) só com origem no Brasil e voos 100% TAAG, sem interline, add-on ou codeshare; fora disso, só à vista. Dupla forma de pagamento permitida (valor faturado acima das taxas de embarque; saldo não pode ser parcelado). Dados API obrigatórios.",
+    grupoOnline: ["DT"],
+    avisoOffline: "DT: parcelamento só em voos 100% TAAG (sem interline, add-on ou codeshare); offline permitido até 40% com cias interline. Confira.",
   },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
