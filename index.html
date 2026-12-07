@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="2e50877" />
+  <meta name="build" content="2a35199" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1113,7 +1113,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 2e50877</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 2a35199</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2489,6 +2489,8 @@ function facilidadesDaCia(cod){
 //   AR (04/12/2026): ate 6x sem juros (VI, AX, MC, DC, EL); offline ate 40% para emitir (sem incentivo); acima disso consultar a cia.
 //   AZ (04/12/2026): ate 6x sem juros; GDS aceita AX, VI, MC e EL (NDC troca o Elo pelo Diners); parcela minima R$ 100; 100% online (codeshare conta
 //     como offline); addon JJ, LA, G3, AD.
+//   Lote de 04/12/2026 (tabelas TK, LX, LH, SA, H2, QR, ET, EK, OB, NH): ver o texto de cada cia abaixo. Origem fora do Brasil "so a vista" =
+//   semJurosOrigemExterior: 1. Parcela minima e demais regras que nao sao calculadas pelo app ficam no aviso so do operador.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -2585,6 +2587,64 @@ const PARCELAMENTO_POR_CIA = {
     avisoOperador: "ITA: parcela mínima de R$ 100,00. Em emissão NDC o Elo não é aceito e entra o Diners.",
     grupoOnline: ["AZ", "JJ", "LA", "G3", "AD"],
     avisoOffline: "ITA só parcela com 100% online (codeshare conta como offline; addon JJ, LA, G3 ou AD). Confira.",
+  },
+  TK: {
+    semJuros: 5, cartoes: ["AX", "VI", "MC", "EL"],
+    avisoOperador: "TK: o GDS Galileo não aceita Elo. Origem fora do Brasil só parcela com os voos TK15, TK16, TK215 ou TK216 na reserva.",
+    grupoOnline: ["TK"],
+    avisoOffline: "TK só parcela com até 25% de offline (codeshare e offline dentro do Brasil contam como offline). Até 49% emite, mas só à vista. Confira.",
+  },
+  LX: {
+    semJuros: 5, semJurosOrigemExterior: 1, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões de pessoa física emitidos no Brasil",
+    avisoOperador: "LX: parcela mínima de USD 400,00 por passageiro (inclusive em reemissão com diferença de tarifa). No GDS parcela em até 5x; no NDC em até 10x. Origem fora do Brasil só à vista.",
+    grupoOnline: ["LX", "LH", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "LX só parcela com origem no Brasil e mais de 70% online (LH, LX e codeshare no exterior operado por LH/LX contam como online; trechos domésticos de outras cias no Brasil são aceitos). Confira.",
+  },
+  LH: {
+    semJuros: 5, semJurosOrigemExterior: 1, cartoes: CARTOES_PADRAO, cartaoObs: "somente cartões de pessoa física emitidos no Brasil",
+    avisoOperador: "LH: parcela mínima de USD 400,00 por passageiro. No GDS parcela em até 5x (Elo só na LH); no NDC em até 10x e sem Elo. Origem fora do Brasil só à vista.",
+    grupoOnline: ["LH", "LX", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "LH só parcela com origem no Brasil e mais de 70% online (offline até 30%; LX e codeshare no exterior operado por LH/LX contam como online). Confira.",
+  },
+  SA: {
+    semJuros: 10, semJurosOrigemExterior: 1, cartoes: ["AX", "DC", "VI", "MC", "EL", "HC"],
+    avisoOperador: "SA: origem fora do Brasil só à vista. Reemissão só parcela se a viagem ainda não começou e a origem for o Brasil.",
+    grupoOnline: ["SA", "AD", "JJ", "LA", "G3"],
+    avisoOffline: "SA: confira o offline (rotas saindo do Brasil com SA; addon AD, JJ, LA ou G3).",
+  },
+  H2: {
+    semJuros: 3, cartoes: CARTOES_PADRAO,
+    avisoOperador: "SKY: só 2x ou 3x sem juros; parcela mínima de R$ 60,00. Não aceita dupla forma de pagamento nem offline.",
+    grupoOnline: ["H2", "G3"],
+    avisoOffline: "SKY só emite 100% SKY (addon só G3, na mesma base tarifária). Não aceita codeshare nem offline. Confira.",
+  },
+  QR: {
+    semJuros: 5, cartoes: CARTOES_PADRAO, cartaoObs: "somente cartões emitidos no Brasil",
+    avisoOperador: "QR: sem parcela mínima. Emissão NDC é só à vista. Origem fora do Brasil só parcela se houver trecho no Brasil.",
+    grupoOnline: ["QR", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "QR só parcela com até 30% de offline (calculado pela milhagem; codeshare conta como online; addon G3, AD, JJ/LA). Confira.",
+  },
+  ET: {
+    semJuros: 6, cartoes: CARTOES_PADRAO,
+    avisoOperador: "ET: parcela mínima de R$ 100,00 (R$ 200,00 em reemissão).",
+    grupoOnline: ["ET", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "ET: origem Brasil 100% online (codeshare conta como offline) ou até 70% com offline; no estoque ET o limite é 20% de offline (acima disso, ligar para a cia). Confira.",
+  },
+  EK: {
+    semJuros: 9, cartoes: CARTOES_PADRAO, cartaoObs: "somente cartões de pessoa física emitidos no Brasil",
+    avisoOperador: "EK: só existem 3x, 5x e 9x sem juros (sem parcela mínima). No NDC o Elo não é aceito. Offline de 31% a 49% é só à vista.",
+    grupoOnline: ["EK", "JJ", "LA", "G3", "AD"],
+    avisoOffline: "EK só parcela com até 30% de offline (calculado pela tarifa se houver quebra tarifária, pela milhagem se não; a quebra do addon conta como offline). Confira.",
+  },
+  OB: {
+    semJuros: 6, cartoes: ["VI", "MC"], cartaoObs: "somente cartões de pessoa física emitidos no Brasil; Amex somente à vista",
+    avisoOperador: "OB: parcela mínima de R$ 150,00. Dupla forma de pagamento: dois cartões só à vista.",
+    grupoOnline: ["OB"],
+    avisoOffline: "OB: saindo de GRU/GIG só parcela 100% online e sem addon. Em outras rotas com offline, é preciso pelo menos 50% de offline sobre a tarifa para parcelar. Confira.",
+  },
+  NH: {
+    semJuros: 5, cartoes: ["AX", "DC", "VI", "MC"],
+    avisoOperador: "NH: 2x e 3x (NH205) ou 4x e 5x (NH200), sem parcela mínima; em trechos internacionais entre países fora das regras, parcela mínima de USD 50 e só 3x ou 5x. Via EUA ou Europa exige ao menos um voo NH e tarifa through fare.",
   },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
