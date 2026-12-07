@@ -27,7 +27,12 @@
       </div>
 
       <div class="bd">
-        <details class="subcard crcBlock" id="crcBlock">
+        <nav class="guiaNav" id="guiaNav" aria-label="Etapas da cotação">
+          <button type="button" class="guiaPasso" data-passo="1">1 · Colar o GDS</button>
+          <button type="button" class="guiaPasso" data-passo="2">2 · Valores e e-mail</button>
+          <label class="guiaTela"><input type="checkbox" id="guiaTelaUnica">Tela única</label>
+        </nav>
+        <details class="subcard crcBlock" id="crcBlock" data-etapa="1">
           <summary>Abrir cotação enviada (CRC)</summary>
           <div class="field" style="margin-top:10px;">
             <label for="crcInput">Código CRC ou o e-mail inteiro</label>
@@ -40,7 +45,7 @@
           <div class="hint" id="crcMsg" role="status" aria-live="polite"></div>
         </details>
 
-        <div class="subcard paxBlock">
+        <div class="subcard paxBlock" data-etapa="1">
           <h3>Passageiros <span class="tag tagReq">Obrigatório</span></h3>
           <div class="row3">
             <div class="field">
@@ -107,7 +112,7 @@
 
         </div>
 
-        <div class="sourceBlock">
+        <div class="sourceBlock" data-etapa="1">
           <div class="textareas">
             <div class="field">
               <label for="itin">Itinerário <span class="gdsBadge" title="Detectado pelo formato do itinerário colado">GDS: <b id="gdsDetected">—</b></span></label>
@@ -170,7 +175,7 @@
         </div>
 
 
-        <details class="grupo" id="grpValores">
+        <details class="grupo" id="grpValores" data-etapa="2">
           <summary><span class="grupoTitulo">Valores</span><span class="grupoResumo" id="resumoValores"></span></summary>
           <div class="grupoCorpo">
           <div class="row2">
@@ -215,7 +220,7 @@
           </div>
         </details>
 
-        <details class="grupo" id="grpOpcoes">
+        <details class="grupo" id="grpOpcoes" data-etapa="2">
           <summary><span class="grupoTitulo">Mais opções do e-mail</span><span class="grupoResumo" id="resumoOpcoes"></span></summary>
           <div class="grupoCorpo">
           <div class="row2" style="margin-top:0;">
@@ -338,6 +343,8 @@
               <span class="status" id="statusPill" role="status" aria-live="polite">Pronto</span>
             </div>
             <div class="btnrow">
+              <button id="btnVoltar" class="secondary" type="button" hidden>◂ Voltar</button>
+              <button id="btnProximo" type="button" hidden>Próximo ▸</button>
               <button id="btnBuild" type="button">Gerar prévia</button>
               <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
               <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>

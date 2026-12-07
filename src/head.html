@@ -410,6 +410,14 @@
 
     /* ── Botoes ──────────────────────────────────────────────────────────── */
 
+    /* ── Guia por etapas (modo padrao; "Tela unica" volta ao formulario inteiro) ─────────────── */
+    .guiaNav{display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+    body.guiado .guiaNav{display:flex}
+    .guiaPasso{background:var(--surface-2); color:var(--ink-2); border:1px solid var(--line-strong); padding:7px 14px; border-radius:999px; font-weight:600}
+    .guiaPasso[aria-current="step"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+    .guiaTela{margin-left:auto; font-size:13px; color:var(--ink-2); display:flex; gap:6px; align-items:center; cursor:pointer}
+    body.guiado[data-etapa="1"] [data-etapa="2"], body.guiado[data-etapa="2"] [data-etapa="1"]{display:none !important}
+
     .btnrow{
       display:flex;
       gap:8px;
