@@ -49,7 +49,46 @@
 //   exterior so a vista, offline ate 30% (pelas milhas; ZI e YU contam como online).
 //   KE, DT (07/12/2026): KE so a vista (AX, DC, VI, MC; PF ou corporativo emitido no Brasil; sem dupla forma de pagamento); DT ate 4x sem juros
 //   so Visa e Mastercard emitidos no Brasil, so em voos 100% TAAG, origem fora do Brasil so a vista.
+//   LY, AT (07/12/2026): LY a vista ou ate 3x sem juros (AX, DC, VI, MC emitidos no Brasil; OTATO LY03; online com addon G3 e LATAM); AT de 2x a 10x
+//   sem juros (AX, DC, VI, MC emitidos no Brasil) so quando o Brasil e origem ou destino (senao a vista; OTATO AT02..AT10).
+//   SQ (07/12/2026): ate 5x sem juros (AX, DC, VI, MC; so cartao de pessoa fisica emitido no Brasil), em todas as origens; OTATO SQ005 e offline so no aviso.
+//   HR / GP (07/12/2026): cias das listas Hahn Air (HR-169) e APG (GP-275) podem ser tarifadas por essas plataformas; o operador escolhe o "Tarifado via".
+//   HR: 1x sem juros so Visa e Mastercard (6x COM juros so no RF/POS, aviso do operador); GP: so faturado (INV), sem cartao.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
+
+const CIAS_HR = "A3 EI M0 AR AM AW 8U AH KC UU BT BP 2J AC TX 3C HF EN GL AI FL NX MK PX 4N P4 YP GZ HC HM VT TN TC TS ZW UM SB TL VF AS NH Z8 Z7 IZ OZ KP 5O RC GR HZ OS YK AV LR 2K 9V J2 S4 AD J4 UP QH PG JD B2 2T BG NT OB BE SN FB MO QC KR K6 9K BW CX KX 5Z CI MU H5 DE LF CM SS OU CU CY DZ ZE 2D MS LY EK E7 ET EY YU 9F EW BR FN FJ AY 8D FZ XY 5F FP FA GA D4 A9 G3 HB GF HR HU 2L H9 H4 UO HX MR FI JY 6H AZ JL NU J9 QD 7C JQ GK R5 3J HO RQ KQ KM KE KU B0 QV LA JJ XL PZ LP 5L TM FC LM LO 8L LH LG MD MH Q2 AE L6 2M OM ME M9 C6 8M UB NO RA NE NP DD 5N Y7 N4 BJ OA 8P PB P6 PE PR PU CG PD PW P0 HH QR WZ AT BI RJ 7R WB S7 F2 OV SP SV DV TR D2 SC FM ZH 3U SQ H2 H8 GQ DO QS IE SZ SA 9X WN SG UL LE 2I JX 9G XQ S6 PY LX DT TA 5U RO TG VZ GS TV TJ R2 9N OR TB TK UR B7 UN U6 UQ UT HY V4 VJ VN VG VS VA UK V7 VY WS WF WM 7W 2W MF YC YE ZN".split(" ");
+const CIAS_GP = "7P VE D3 D9 DN 8J RN 8D R2 H4 QI QM 3Q PQ TD 8B VJ VP EB A3 AH KC UU BT 2J SB TX KS XK HF KM 9U 4N P4 HC HM TN TC AP Z8 Z7 TK GP IZ KP 5O AV LR 2K T0 9V J2 PG ID OD JD BG NT 0B MO QC K6 C2 5Z WX H5 SS CY DZ MS ET FJ FZ BF GA A9 G3 GF HA HX JY AZ 7C R5 RQ KQ KE KY KU TM QV LG MD MH L6 ME 8M RA OA PB PR CG P3 PD PW WZ AT BI RJ WB SP S4 SV DV SC 3U H2 ML IE SZ SA SG UL PY TA VR DT 5U TP RO TG SL UR PS HY VN VG V7".split(" ");
+
+// Cias com acordo de emissao direta no nosso IATA (as que ja tem tabela no app): NUNCA sao emitidas por HR/GP (decisao de 07/12/2026).
+// Toda cia com regra de parcelamento tambem conta como direta (ver viasDaCia).
+const CIAS_DIRETAS = "4C 4M AA AC AD AF AM AR AV AZ BA CM DL DT EK ET G3 H2 IB JA JJ JL KE KL LA LH LP LX NH OB PZ QR SA TK TP UA UX WJ XL".split(" ");
+
+// Plataformas em que a cia pode ser tarifada: [] = so emissao direta. Cia fora da lista de diretas e presente nas listas
+// so emite por essas plataformas: uma unica = marca sozinho; HR e GP = o operador escolhe.
+function viasDaCia(cod){
+  const c = String(cod || "").toUpperCase();
+  const v = [];
+  if(CIAS_DIRETAS.indexOf(c) >= 0 || Object.prototype.hasOwnProperty.call(PARCELAMENTO_POR_CIA, c)) return v;
+  if(CIAS_HR.indexOf(c) >= 0) v.push("HR");
+  if(CIAS_GP.indexOf(c) >= 0) v.push("GP");
+  return v;
+}
+
+const REGRA_VIA = {
+  HR: {
+    semJuros: 1, cartoes: ["VI", "MC"],
+    avisoOperador: "HR (Hahn Air): tarifar com FXP/R,VC-HR (Amadeus), WPAHR (Sabre), 4PLFB#CHR (Worldspan) ou FQCHR:USD (Galileo) e gravar a tarifa. No GDS só faturado ou cartão Visa/Mastercard à vista (pagamento internacional); até 6x COM juros só no RF via PÓS (coeficientes 2x 0,514748, 3x 0,342037, 4x 0,259191, 5x 0,207623, 6x 0,173201 sobre tarifa + taxa de embarque + RAV; a RC dividida pelas parcelas soma ao valor). Comissão zerada e sem tour code. Codeshare não é permitido (só com acordo das duas cias no formulário Hahn Air). Cia PY: mudar o status para RR.",
+  },
+  GP: {
+    semJuros: 1, cartoes: [], semCartao: true,
+    avisoOperador: "GP (APG): o GDS aceita só faturado (INV), sem cartão. Tarifar com FXP/R,VC-GP (Amadeus) ou WPAGP (Sabre) e gravar a tarifa antes de importar a reserva.",
+  },
+};
+
+// Regra de parcelamento considerando a plataforma escolhida ("" = emissao direta, regra da propria cia).
+function regraComVia(regra, via){
+  return via && REGRA_VIA[via] ? REGRA_VIA[via] : regra;
+}
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
   AF: {
@@ -233,6 +272,22 @@ const PARCELAMENTO_POR_CIA = {
     grupoOnline: ["DT"],
     avisoOffline: "DT: parcelamento só em voos 100% TAAG (sem interline, add-on ou codeshare); offline permitido até 40% com cias interline. Confira.",
   },
+  LY: {
+    semJuros: 3, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões emitidos no Brasil",
+    avisoOperador: "LY: à vista ou até 3x sem juros, OTATO LY03. Dupla forma de pagamento: o valor faturado deve superar as taxas de embarque e o saldo parcelado não pode ser no cartão Diners. Classe U sem incentivo (cobrar RC padrão). Tour code BRFL78652 só nas origens Argentina, Brasil, Chile, Colômbia, México, Panamá e EUA.",
+    grupoOnline: ["LY", "JJ", "LA", "G3"],
+    avisoOffline: "LY: parcelamento para voos LY 100% online, com addon G3 e LATAM. Offline só no Brasil com JJ/LA ou nas rotas FRA/MIL/PAR/LON/MAD. Confira.",
+  },
+  AT: {
+    semJuros: 10, exigeBrasil: true, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões emitidos no Brasil",
+    avisoOperador: "AT: de 2x a 10x sem juros com OTATO conforme as parcelas (AT02 a AT10), só quando o Brasil é origem ou destino; fora disso, só à vista. Dupla forma permitida (faturado + cartão parcelado). Antes de emitir, verificar no GDS se a cia offline tem acordo e está com tarifa.",
+  },
+  SQ: {
+    semJuros: 5, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões de pessoa física emitidos no Brasil",
+    avisoOperador: "SQ: OTATO SQ005 (origem Brasil, EUA e fora do Brasil). Em dupla forma de pagamento o valor faturado deve superar as taxas de embarque e o saldo pode ser parcelado em até 10x sem juros (parcela mínima R$ 100,00). Origem fora do Brasil: online mínimo de 50%, Addon só G3 (B/U/E), JJ/LA (G/Q econômica; Q executiva) e O6 (O/L/K/A); quebra de addon conta como offline.",
+    grupoOnline: ["SQ", "MI"],
+    avisoOffline: "SQ: MI (SilkAir) é do grupo SQ e conta como online; saindo do Brasil só os codeshare LX e LH são online; no mais, offline de até 30% (calculado pelas milhas) e codeshare conta como offline. Confira.",
+  },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
     cartaoObs: "cartões emitidos no Brasil; pessoa física parcela, corporativo somente à vista",
@@ -248,7 +303,15 @@ const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL
 function tetoSemJuros(regra, origemExterior, segs){
   if(!regra) return 0;
   if(regra.rotasParceladas && !rotasTodasParceladas(regra, segs)) return 1;
+  if(regra.exigeBrasil && !algumTrechoNoBrasil(segs)) return 1;
   return origemExterior && regra.semJurosOrigemExterior ? regra.semJurosOrigemExterior : regra.semJuros;
+}
+
+// Cia com exigeBrasil (AT): so parcela se o Brasil e origem ou destino de algum trecho. Sem trechos conhecidos, nao restringe.
+function algumTrechoNoBrasil(segs){
+  const aereos = (segs || []).filter(s => s && !s.surface && s.org && s.dst);
+  if(!aereos.length) return true;
+  return aereos.some(s => AEROPORTOS_BRASIL.has(String(s.org).toUpperCase()) || AEROPORTOS_BRASIL.has(String(s.dst).toUpperCase()));
 }
 
 // Todos os trechos aereos estao na lista de rotas (nos dois sentidos)? "BUE" vale EZE e AEP.

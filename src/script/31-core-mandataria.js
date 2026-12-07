@@ -47,7 +47,10 @@ function detectarMandataria(segs, texto){
   const estrangeiro = (a) => !!a && !AEROPORTOS_BRASIL.has(a) && Object.prototype.hasOwnProperty.call(IATA_NAMES, a);
   const primInt = aereos.find(s => estrangeiro(s.org) || estrangeiro(s.dst));
   const porRegra = primInt ? String(primInt.airline).toUpperCase() : null;
-  const declarada = ciaValidadoraDoGds(texto);
+  // Validadora HR (Hahn Air) ou GP (APG) e a plataforma de emissao, nao a cia: a mandataria segue as regras 2 e 3.
+  let declarada = ciaValidadoraDoGds(texto);
+  const via = declarada === "HR" || declarada === "GP" ? declarada : "";
+  if (via) declarada = null;
   const desconhecidos = [];
   aereos.forEach(s => [s.org, s.dst].forEach(a => {
     if (a && !AEROPORTOS_BRASIL.has(a) && !Object.prototype.hasOwnProperty.call(IATA_NAMES, a) && desconhecidos.indexOf(a) < 0) desconhecidos.push(a);
@@ -57,7 +60,7 @@ function detectarMandataria(segs, texto){
   else if (porRegra) { cia = porRegra; criterio = "INTERNACIONAL"; }
   else if (aereos.length) { cia = String(aereos[0].airline).toUpperCase(); criterio = "PRIMEIRA"; }
   return {
-    cia, criterio, declarada, porRegra,
+    cia, criterio, declarada, porRegra, via,
     divergente: !!(declarada && porRegra && !mesmaCia(declarada, porRegra)),
     semInternacional: aereos.length > 0 && !primInt,
     desconhecidos

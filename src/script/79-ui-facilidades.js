@@ -135,8 +135,42 @@ function origemExteriorDaTela(){
 function regraParcelamentoDaTela(){
   try{
     const m = mandatariaDaTela();
-    return m && m.cia ? parcelamentoDaCia(m.cia) : null;
+    if(!m || !m.cia) return null;
+    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value);
   }catch(e){ return null; }
+}
+
+// "Tarifado via": so aparece quando a cia da cotacao esta nas listas HR/GP; as opcoes sao so as plataformas dessa cia.
+function atualizarViaDaTela(){
+  const wrap = $("fldViaWrap"), sel = $("fldVia"), hint = $("hintVia");
+  if(!wrap) return;
+  let vias = [], detectada = "";
+  try{
+    const m = mandatariaDaTela();
+    vias = m && m.cia ? viasDaCia(m.cia) : [];
+    detectada = m && m.via ? m.via : "";
+  }catch(e){ vias = []; }
+  const unica = vias.length === 1 ? vias[0] : "";   // cia que so emite por uma plataforma
+  const exclusiva = vias.length > 0;                // cia sem emissao direta
+  if(detectada && vias.indexOf(detectada) < 0) vias.push(detectada);
+  if(sel.value && vias.indexOf(sel.value) < 0){ sel.value = ""; sel.dataset.manual = ""; }
+  // Marca sozinho (salvo escolha manual do operador): o GDS declara a validadora HR/GP, ou a cia so tem uma plataforma.
+  sel.dataset.auto = "";
+  if(sel.dataset.manual !== "1"){
+    if(detectada){ sel.value = detectada; sel.dataset.auto = "GDS"; }
+    else if(unica){ sel.value = unica; sel.dataset.auto = "UNICA"; }
+  }
+  wrap.style.display = vias.length ? "" : "none";
+  for(const o of sel.options) o.hidden = o.value !== "" && vias.indexOf(o.value) < 0;
+  sel.options[0].hidden = !!unica;
+  sel.options[0].textContent = exclusiva ? "Escolha a fornecedora…" : "Direto (emissão da cia)";
+  if(sel.value === "HR"){
+    hint.innerHTML = 'Confira se a emissão é possível para esta cia no mercado Brasil: <a href="https://www.hahnair.com/pt" target="_blank" rel="noopener">hahnair.com/pt</a> (Quick Check).';
+    hint.hidden = false;
+  }else{
+    hint.textContent = "";
+    hint.hidden = true;
+  }
 }
 
 // Cartao marcado + cia com regra + operador ainda nao escolheu o numero de parcelas: preenche o teto sem juros da cia.
@@ -151,6 +185,7 @@ function atualizarHintParcelamento(){
 }
 
 function aplicarParcelamentoDaCia(){
+  atualizarViaDaTela();
   atualizarHintParcelamento();
   const sel = $("payParcel");
   if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
@@ -162,6 +197,7 @@ function aplicarParcelamentoDaCia(){
 
 $("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
 $("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
+$("fldVia").addEventListener("change", ()=>{ $("fldVia").dataset.manual = "1"; $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
 
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
@@ -178,6 +214,8 @@ document.querySelector("main").addEventListener("input", (event)=>{
 
 $("btnClear").addEventListener("click", ()=>{
   facilidadesCiente = null;
+  $("fldVia").value = "";
+  $("fldVia").dataset.manual = "";
   $("fldMandataria").value = "";
   $("btnFacilidades").hidden = true;
   atualizarHintMandataria(null);

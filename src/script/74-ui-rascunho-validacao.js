@@ -133,6 +133,24 @@ function validateQuoteInput(){
     add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
   }
 
+  // Plataforma HR/GP identificada pelo GDS (validadora): avisa como a cabine inferida, para o operador conferir.
+  if(typeof mandatariaDaTela === "function"){
+    try{
+      const m = mandatariaDaTela();
+      const sel = $("fldVia"), v = sel.value, auto = sel.dataset.auto || "";
+      const vias = m.cia ? viasDaCia(m.cia) : [];
+      if(vias.length > 1 && !v){
+        add("fldVia", `A cia ${m.cia} só emite por HR (Hahn Air) ou GP (APG): informe por qual fornecedora foi tarifado.`, "error");
+      }else if(v && auto){
+        const pg = v === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
+        const origem = auto === "GDS" ? `o GDS informa ${v} como validadora` : `a cia só emite pela ${v}`;
+        let fora = "";
+        if(m.cia && vias.indexOf(v) < 0) fora = CIAS_DIRETAS.indexOf(m.cia) >= 0 ? ` A cia ${m.cia} tem emissão direta no Brasil, sem HR/GP: confira.` : ` A cia ${m.cia} não consta na lista ${v}: confira.`;
+        add("fldVia", `Tarifado via ${v} identificado automaticamente (${origem}). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
+      }
+    }catch(e){ /* sem itinerario valido: sem aviso */ }
+  }
+
   if($("payCartao").checked && typeof regraParcelamentoDaTela === "function"){
     const regra = regraParcelamentoDaTela();
     const n = parseInt($("payParcel").value, 10);
@@ -141,8 +159,9 @@ function validateQuoteInput(){
       try{ fora = ciasForaDoGrupoOnline(regra, trechosAereosDaTela()); }catch(e){ /* sem itinerario valido: sem aviso */ }
       if(fora.length) add("payParcel", `${regra.avisoOffline} Trecho(s) de: ${fora.join(", ")}.`);
     }
-    const teto = regra ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
-    if(regra && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
+    if(regra && regra.semCartao) add("payCartao", "GP (APG) aceita só faturado (INV): o cartão de crédito não é aceito. No e-mail sai como Faturado.");
+    const teto = regra && !regra.semCartao ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
+    if(regra && !regra.semCartao && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? (regra.rotasParceladas || regra.exigeBrasil ? " (nesta rota)" : " (origem fora do Brasil)") : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");
