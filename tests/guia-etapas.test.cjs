@@ -58,3 +58,14 @@ test("Tela unica: mostra tudo, botoes normais, e a escolha fica guardada", () =>
   assert.equal(app.localStorage.getItem("cotacao_guia_v1"), "0");
   app.close();
 });
+
+test("Tela unica: a caixa para voltar ao guia continua no HTML e desmarcar religa o guia", () => {
+  const app = novoApp();
+  const cx = $(app, "guiaTelaUnica");
+  cx.checked = true; cx.dispatchEvent(new app.Event("change", { bubbles: true }));
+  assert.equal(app.document.body.classList.contains("guiado"), false);
+  cx.checked = false; cx.dispatchEvent(new app.Event("change", { bubbles: true }));
+  assert.equal(app.document.body.classList.contains("guiado"), true);
+  assert.equal(app.localStorage.getItem("cotacao_guia_v1"), "1");
+  app.close();
+});
