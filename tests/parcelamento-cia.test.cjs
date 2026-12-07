@@ -391,9 +391,8 @@ test("lote 04/12: grupo online (TK so TK; OB so OB; EK aceita LATAM; NH sem grup
   app.close();
 });
 
-test("JA = 6x so Visa e Mastercard; JL = so a vista sem lista de cartoes; AD = 10x sem Elo no GDS", () => {
+test("JL = so a vista sem lista de cartoes; AD = 10x sem Elo no GDS", () => {
   for (const [cia, n, re] of [
-    ["JA", "6x", /Cartão de crédito \(6x sem juros — Visa e Mastercard\)/],
     ["JL", "1x", /Cartão de crédito \(1x sem juros\)/],
     ["AD", "10x", /Cartão de crédito \(10x sem juros — Amex, Diners, Visa e Mastercard; Amex emitido no exterior somente à vista\)/]]) {
     const app = preparar(cia);
@@ -407,5 +406,30 @@ test("JA = 6x so Visa e Mastercard; JL = so a vista sem lista de cartoes; AD = 1
   }
   const app = novoApp();
   assert.deepEqual(JSON.parse(app.eval('JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("AD"), [{airline:"AD"},{airline:"ZI"},{airline:"LA"}]))')), ["LA"]);
+  app.close();
+});
+
+test("JA: 6x so Visa e Mastercard nas rotas da tabela (nos dois sentidos, BUE = EZE/AEP); fora delas, so a vista", () => {
+  const casos = [
+    ["1 LA8072H 05JAN 2 GRUSCL*SS2  1800  0915   06JAN 3 /DCLA /E", "6x"],   // GRU-SCL na lista
+    ["1 LA8072H 05JAN 2 SCLGRU*SS2  1800  0915   06JAN 3 /DCLA /E", "6x"],   // sentido contrario
+    ["1 LA8072H 05JAN 2 GIGEZE*SS2  1800  0915   06JAN 3 /DCLA /E", "6x"],   // BUE = EZE
+    ["1 LA8072H 05JAN 2 GRUEZE*SS2  1800  0915   06JAN 3 /DCLA /E", "1x"],   // GRU-BUE nao esta na lista
+    ["1 LA8072H 05JAN 2 GRUMXP*SS2  1800  0915   06JAN 3 /DCLA /E", "1x"],   // fora das rotas
+  ];
+  for (const [linha, n] of casos) {
+    const app = preparar("JA");
+    $(app, "itin").value = linha; $(app, "maskADT").value = linha;
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, linha);
+    if (n === "6x") assert.match(gerar(app), /Cartão de crédito \(6x sem juros — Visa e Mastercard\)/);
+    app.close();
+  }
+  const app = preparar("JA");
+  const linha = "1 LA8072H 05JAN 2 GRUMXP*SS2  1800  0915   06JAN 3 /DCLA /E";
+  $(app, "itin").value = linha; $(app, "maskADT").value = linha;
+  marcarCartao(app);
+  $(app, "payParcel").value = "4x"; $(app, "payParcel").dispatchEvent(new app.Event("change", { bubbles: true }));
+  assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "payParcel" && /até 1x sem juros/.test(i.message)), "acima de 1x fora das rotas avisa");
   app.close();
 });

@@ -204,7 +204,8 @@ const PARCELAMENTO_POR_CIA = {
   },
   JA: {
     semJuros: 6, cartoes: ["VI", "MC"],
-    avisoOperador: "JA: 6x sem juros só nas rotas da tabela (GIG/BUE, FLN/BUE, GIG/MVD, GRU/SCL, IGU/SCL, GIG/MDZ, GIG/COR, REC/BUE, GIG/ASU, NAT/BUE, FLN/SCL, GIG/SCL, GIG/BRC); nas demais rotas a tabela não informa parcelamento. Não aceita dupla forma de pagamento nem codeshare com AA.",
+    rotasParceladas: ["GIG-BUE", "FLN-BUE", "GIG-MVD", "GRU-SCL", "IGU-SCL", "GIG-MDZ", "GIG-COR", "REC-BUE", "GIG-ASU", "NAT-BUE", "FLN-SCL", "GIG-SCL", "GIG-BRC"],
+    avisoOperador: "JA: 6x sem juros só nas rotas da tabela (GIG/BUE, FLN/BUE, GIG/MVD, GRU/SCL, IGU/SCL, GIG/MDZ, GIG/COR, REC/BUE, GIG/ASU, NAT/BUE, FLN/SCL, GIG/SCL, GIG/BRC, nos dois sentidos); fora delas, só à vista (decisão de 07/12/2026). Não aceita dupla forma de pagamento nem codeshare com AA.",
     grupoOnline: ["JA"],
     avisoOffline: "JA: codeshare com AA não é válido. Confira.",
   },
@@ -229,9 +230,22 @@ const PARCELAMENTO_POR_CIA = {
 const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo", HC: "Hipercard" };
 
 // Teto sem juros para este itinerario: o de origem fora do Brasil, quando a cia tem um e o itinerario comeca fora.
-function tetoSemJuros(regra, origemExterior){
+// Cia com rotasParceladas (JA): fora das rotas da tabela, so a vista (teto 1). Sem trechos conhecidos, nao restringe.
+function tetoSemJuros(regra, origemExterior, segs){
   if(!regra) return 0;
+  if(regra.rotasParceladas && !rotasTodasParceladas(regra, segs)) return 1;
   return origemExterior && regra.semJurosOrigemExterior ? regra.semJurosOrigemExterior : regra.semJuros;
+}
+
+// Todos os trechos aereos estao na lista de rotas (nos dois sentidos)? "BUE" vale EZE e AEP.
+function rotasTodasParceladas(regra, segs){
+  const aereos = (segs || []).filter(s => s && !s.surface && s.org && s.dst);
+  if(!aereos.length) return true;
+  const cidade = (c) => (c === "EZE" || c === "AEP") ? "BUE" : c;
+  return aereos.every(s => {
+    const a = cidade(String(s.org).toUpperCase()), b = cidade(String(s.dst).toUpperCase());
+    return regra.rotasParceladas.indexOf(a + "-" + b) >= 0 || regra.rotasParceladas.indexOf(b + "-" + a) >= 0;
+  });
 }
 
 // O primeiro trecho aereo sai de aeroporto conhecido FORA do Brasil? (mesma ideia da mandataria, 31)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="7c51171" />
+  <meta name="build" content="5baa1e6" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1113,7 +1113,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 7c51171</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 5baa1e6</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2651,7 +2651,8 @@ const PARCELAMENTO_POR_CIA = {
   },
   JA: {
     semJuros: 6, cartoes: ["VI", "MC"],
-    avisoOperador: "JA: 6x sem juros só nas rotas da tabela (GIG/BUE, FLN/BUE, GIG/MVD, GRU/SCL, IGU/SCL, GIG/MDZ, GIG/COR, REC/BUE, GIG/ASU, NAT/BUE, FLN/SCL, GIG/SCL, GIG/BRC); nas demais rotas a tabela não informa parcelamento. Não aceita dupla forma de pagamento nem codeshare com AA.",
+    rotasParceladas: ["GIG-BUE", "FLN-BUE", "GIG-MVD", "GRU-SCL", "IGU-SCL", "GIG-MDZ", "GIG-COR", "REC-BUE", "GIG-ASU", "NAT-BUE", "FLN-SCL", "GIG-SCL", "GIG-BRC"],
+    avisoOperador: "JA: 6x sem juros só nas rotas da tabela (GIG/BUE, FLN/BUE, GIG/MVD, GRU/SCL, IGU/SCL, GIG/MDZ, GIG/COR, REC/BUE, GIG/ASU, NAT/BUE, FLN/SCL, GIG/SCL, GIG/BRC, nos dois sentidos); fora delas, só à vista (decisão de 07/12/2026). Não aceita dupla forma de pagamento nem codeshare com AA.",
     grupoOnline: ["JA"],
     avisoOffline: "JA: codeshare com AA não é válido. Confira.",
   },
@@ -2676,9 +2677,22 @@ const PARCELAMENTO_POR_CIA = {
 const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo", HC: "Hipercard" };
 
 // Teto sem juros para este itinerario: o de origem fora do Brasil, quando a cia tem um e o itinerario comeca fora.
-function tetoSemJuros(regra, origemExterior){
+// Cia com rotasParceladas (JA): fora das rotas da tabela, so a vista (teto 1). Sem trechos conhecidos, nao restringe.
+function tetoSemJuros(regra, origemExterior, segs){
   if(!regra) return 0;
+  if(regra.rotasParceladas && !rotasTodasParceladas(regra, segs)) return 1;
   return origemExterior && regra.semJurosOrigemExterior ? regra.semJurosOrigemExterior : regra.semJuros;
+}
+
+// Todos os trechos aereos estao na lista de rotas (nos dois sentidos)? "BUE" vale EZE e AEP.
+function rotasTodasParceladas(regra, segs){
+  const aereos = (segs || []).filter(s => s && !s.surface && s.org && s.dst);
+  if(!aereos.length) return true;
+  const cidade = (c) => (c === "EZE" || c === "AEP") ? "BUE" : c;
+  return aereos.every(s => {
+    const a = cidade(String(s.org).toUpperCase()), b = cidade(String(s.dst).toUpperCase());
+    return regra.rotasParceladas.indexOf(a + "-" + b) >= 0 || regra.rotasParceladas.indexOf(b + "-" + a) >= 0;
+  });
 }
 
 // O primeiro trecho aereo sai de aeroporto conhecido FORA do Brasil? (mesma ideia da mandataria, 31)
@@ -5034,7 +5048,7 @@ function validateQuoteInput(){
       try{ fora = ciasForaDoGrupoOnline(regra, trechosAereosDaTela()); }catch(e){ /* sem itinerario valido: sem aviso */ }
       if(fora.length) add("payParcel", `${regra.avisoOffline} Trecho(s) de: ${fora.join(", ")}.`);
     }
-    const teto = regra ? tetoSemJuros(regra, origemExteriorDaTela()) : 0;
+    const teto = regra ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
     if(regra && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
@@ -5949,6 +5963,10 @@ $("facilidadesModal").addEventListener("cancel", (e)=>{ if($("facilidadesModal")
 
 // ─── Parcelamento sem juros preenchido pela cia (regras em 32-core-parcelamento) ───────────────────────────────
 // Regra da cia mandataria da tela (null = cia sem regra cadastrada ou sem itinerario).
+function segsParcelamentoDaTela(){
+  try{ return trechosAereosDaTela(); }catch(e){ return []; }
+}
+
 function origemExteriorDaTela(){
   try{ return origemForaDoBrasil(trechosAereosDaTela()); }catch(e){ return false; }
 }
@@ -5977,7 +5995,7 @@ function aplicarParcelamentoDaCia(){
   if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
   const regra = regraParcelamentoDaTela();
   if(!regra) return;
-  const v = tetoSemJuros(regra, origemExteriorDaTela()) + "x";
+  const v = tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) + "x";
   if(sel.value !== v && [...sel.options].some(o => o.value === v)) sel.value = v;
 }
 
