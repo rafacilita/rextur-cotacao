@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="29df3ae" />
+  <meta name="build" content="6fc0274" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -999,6 +999,17 @@
             <label class="chip"><input type="checkbox" id="payDeposito">Transferência bancária</label>
           </div>
           <div class="row2" style="margin-top:12px;">
+            <div class="field" id="fldViaWrap" style="display:none;">
+              <label for="fldVia">Tarifado via</label>
+              <select id="fldVia">
+                <option value="">Direto (emissão da cia)</option>
+                <option value="HR">HR (Hahn Air)</option>
+                <option value="GP">GP (APG)</option>
+              </select>
+              <div class="hint" id="hintVia" hidden></div>
+            </div>
+          </div>
+          <div class="row2" style="margin-top:12px;">
             <div class="field" id="payLinkWrap" style="display:none;">
               <label for="payLink">Link de pagamento</label>
               <input id="payLink" placeholder="Cole o link de pagamento" />
@@ -1113,7 +1124,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 29df3ae</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 6fc0274</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2496,7 +2507,38 @@ function facilidadesDaCia(cod){
 //   exterior so a vista, offline ate 30% (pelas milhas; ZI e YU contam como online).
 //   KE, DT (07/12/2026): KE so a vista (AX, DC, VI, MC; PF ou corporativo emitido no Brasil; sem dupla forma de pagamento); DT ate 4x sem juros
 //   so Visa e Mastercard emitidos no Brasil, so em voos 100% TAAG, origem fora do Brasil so a vista.
+//   HR / GP (07/12/2026): cias das listas Hahn Air (HR-169) e APG (GP-275) podem ser tarifadas por essas plataformas; o operador escolhe o "Tarifado via".
+//   HR: 1x sem juros so Visa e Mastercard (6x COM juros so no RF/POS, aviso do operador); GP: so faturado (INV), sem cartao.
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
+
+const CIAS_HR = "A3 EI M0 AR AM AW 8U AH KC UU BT BP 2J AC TX 3C HF EN GL AI FL NX MK PX 4N P4 YP GZ HC HM VT TN TC TS ZW UM SB TL VF AS NH Z8 Z7 IZ OZ KP 5O RC GR HZ OS YK AV LR 2K 9V J2 S4 AD J4 UP QH PG JD B2 2T BG NT OB BE SN FB MO QC KR K6 9K BW CX KX 5Z CI MU H5 DE LF CM SS OU CU CY DZ ZE 2D MS LY EK E7 ET EY YU 9F EW BR FN FJ AY 8D FZ XY 5F FP FA GA D4 A9 G3 HB GF HR HU 2L H9 H4 UO HX MR FI JY 6H AZ JL NU J9 QD 7C JQ GK R5 3J HO RQ KQ KM KE KU B0 QV LA JJ XL PZ LP 5L TM FC LM LO 8L LH LG MD MH Q2 AE L6 2M OM ME M9 C6 8M UB NO RA NE NP DD 5N Y7 N4 BJ OA 8P PB P6 PE PR PU CG PD PW P0 HH QR WZ AT BI RJ 7R WB S7 F2 OV SP SV DV TR D2 SC FM ZH 3U SQ H2 H8 GQ DO QS IE SZ SA 9X WN SG UL LE 2I JX 9G XQ S6 PY LX DT TA 5U RO TG VZ GS TV TJ R2 9N OR TB TK UR B7 UN U6 UQ UT HY V4 VJ VN VG VS VA UK V7 VY WS WF WM 7W 2W MF YC YE ZN".split(" ");
+const CIAS_GP = "7P VE D3 D9 DN 8J RN 8D R2 H4 QI QM 3Q PQ TD 8B VJ VP EB A3 AH KC UU BT 2J SB TX KS XK HF KM 9U 4N P4 HC HM TN TC AP Z8 Z7 TK GP IZ KP 5O AV LR 2K T0 9V J2 PG ID OD JD BG NT 0B MO QC K6 C2 5Z WX H5 SS CY DZ MS ET FJ FZ BF GA A9 G3 GF HA HX JY AZ 7C R5 RQ KQ KE KY KU TM QV LG MD MH L6 ME 8M RA OA PB PR CG P3 PD PW WZ AT BI RJ WB SP S4 SV DV SC 3U H2 ML IE SZ SA SG UL PY TA VR DT 5U TP RO TG SL UR PS HY VN VG V7".split(" ");
+
+// Plataformas em que a cia pode ser tarifada: [] = so emissao direta.
+function viasDaCia(cod){
+  const c = String(cod || "").toUpperCase();
+  const v = [];
+  if(CIAS_HR.indexOf(c) >= 0) v.push("HR");
+  if(CIAS_GP.indexOf(c) >= 0) v.push("GP");
+  return v;
+}
+
+const REGRA_VIA = {
+  HR: {
+    semJuros: 1, cartoes: ["VI", "MC"],
+    avisoOperador: "HR (Hahn Air): tarifar com FXP/R,VC-HR (Amadeus), WPAHR (Sabre), 4PLFB#CHR (Worldspan) ou FQCHR:USD (Galileo) e gravar a tarifa. No GDS só faturado ou cartão Visa/Mastercard à vista (pagamento internacional); até 6x COM juros só no RF via PÓS (coeficientes 2x 0,514748, 3x 0,342037, 4x 0,259191, 5x 0,207623, 6x 0,173201 sobre tarifa + taxa de embarque + RAV; a RC dividida pelas parcelas soma ao valor). Comissão zerada e sem tour code. Codeshare não é permitido (só com acordo das duas cias no formulário Hahn Air). Cia PY: mudar o status para RR.",
+  },
+  GP: {
+    semJuros: 1, cartoes: [], semCartao: true,
+    avisoOperador: "GP (APG): o GDS aceita só faturado (INV), sem cartão. Tarifar com FXP/R,VC-GP (Amadeus) ou WPAGP (Sabre) e gravar a tarifa antes de importar a reserva.",
+  },
+};
+
+// Regra de parcelamento considerando a plataforma escolhida ("" = emissao direta, regra da propria cia).
+function regraComVia(regra, via, cod){
+  if(!via || viasDaCia(cod).indexOf(via) < 0) return regra;
+  return REGRA_VIA[via];
+}
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
   AF: {
@@ -5062,8 +5104,9 @@ function validateQuoteInput(){
       try{ fora = ciasForaDoGrupoOnline(regra, trechosAereosDaTela()); }catch(e){ /* sem itinerario valido: sem aviso */ }
       if(fora.length) add("payParcel", `${regra.avisoOffline} Trecho(s) de: ${fora.join(", ")}.`);
     }
-    const teto = regra ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
-    if(regra && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
+    if(regra && regra.semCartao) add("payCartao", "GP (APG) aceita só faturado (INV): o cartão de crédito não é aceito. No e-mail sai como Faturado.");
+    const teto = regra && !regra.semCartao ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
+    if(regra && !regra.semCartao && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");
@@ -5476,9 +5519,11 @@ function collectPayment(){
   const parts=[];
   if(typeof aplicarParcelamentoDaCia === "function") aplicarParcelamentoDaCia();   // 79: preenche sozinho, se o operador nao escolheu
   if($("payFaturado").checked) parts.push("Faturado");
-  if($("payCartao").checked){
+  const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
+  if($("payCartao").checked && regra && regra.semCartao){
+    if(!$("payFaturado").checked) parts.push("Faturado");   // GP: so INV, sem cartao
+  }else if($("payCartao").checked){
     const p = $("payParcel").value || "1x";
-    const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
     const texto = textoCartoesDoEmail(regra);
     const cartoes = texto ? " — " + texto : "";
     parts.push(`Cartão de crédito (${p} sem juros${cartoes})`);
@@ -5988,8 +6033,27 @@ function origemExteriorDaTela(){
 function regraParcelamentoDaTela(){
   try{
     const m = mandatariaDaTela();
-    return m && m.cia ? parcelamentoDaCia(m.cia) : null;
+    if(!m || !m.cia) return null;
+    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value, m.cia);
   }catch(e){ return null; }
+}
+
+// "Tarifado via": so aparece quando a cia da cotacao esta nas listas HR/GP; as opcoes sao so as plataformas dessa cia.
+function atualizarViaDaTela(){
+  const wrap = $("fldViaWrap"), sel = $("fldVia"), hint = $("hintVia");
+  if(!wrap) return;
+  let vias = [];
+  try{ const m = mandatariaDaTela(); vias = m && m.cia ? viasDaCia(m.cia) : []; }catch(e){ vias = []; }
+  wrap.style.display = vias.length ? "" : "none";
+  for(const o of sel.options) o.hidden = o.value !== "" && vias.indexOf(o.value) < 0;
+  if(sel.value && vias.indexOf(sel.value) < 0) sel.value = "";
+  if(sel.value === "HR"){
+    hint.innerHTML = 'Confira se a emissão é possível para esta cia no mercado Brasil: <a href="https://www.hahnair.com/pt" target="_blank" rel="noopener">hahnair.com/pt</a> (Quick Check).';
+    hint.hidden = false;
+  }else{
+    hint.textContent = "";
+    hint.hidden = true;
+  }
 }
 
 // Cartao marcado + cia com regra + operador ainda nao escolheu o numero de parcelas: preenche o teto sem juros da cia.
@@ -6004,6 +6068,7 @@ function atualizarHintParcelamento(){
 }
 
 function aplicarParcelamentoDaCia(){
+  atualizarViaDaTela();
   atualizarHintParcelamento();
   const sel = $("payParcel");
   if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
@@ -6015,6 +6080,7 @@ function aplicarParcelamentoDaCia(){
 
 $("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
 $("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
+$("fldVia").addEventListener("change", ()=>{ $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
 
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
@@ -6031,6 +6097,7 @@ document.querySelector("main").addEventListener("input", (event)=>{
 
 $("btnClear").addEventListener("click", ()=>{
   facilidadesCiente = null;
+  $("fldVia").value = "";
   $("fldMandataria").value = "";
   $("btnFacilidades").hidden = true;
   atualizarHintMandataria(null);

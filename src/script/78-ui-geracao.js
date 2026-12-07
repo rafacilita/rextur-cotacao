@@ -46,9 +46,11 @@ function collectPayment(){
   const parts=[];
   if(typeof aplicarParcelamentoDaCia === "function") aplicarParcelamentoDaCia();   // 79: preenche sozinho, se o operador nao escolheu
   if($("payFaturado").checked) parts.push("Faturado");
-  if($("payCartao").checked){
+  const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
+  if($("payCartao").checked && regra && regra.semCartao){
+    if(!$("payFaturado").checked) parts.push("Faturado");   // GP: so INV, sem cartao
+  }else if($("payCartao").checked){
     const p = $("payParcel").value || "1x";
-    const regra = typeof regraParcelamentoDaTela === "function" ? regraParcelamentoDaTela() : null;
     const texto = textoCartoesDoEmail(regra);
     const cartoes = texto ? " — " + texto : "";
     parts.push(`Cartão de crédito (${p} sem juros${cartoes})`);

@@ -135,8 +135,27 @@ function origemExteriorDaTela(){
 function regraParcelamentoDaTela(){
   try{
     const m = mandatariaDaTela();
-    return m && m.cia ? parcelamentoDaCia(m.cia) : null;
+    if(!m || !m.cia) return null;
+    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value, m.cia);
   }catch(e){ return null; }
+}
+
+// "Tarifado via": so aparece quando a cia da cotacao esta nas listas HR/GP; as opcoes sao so as plataformas dessa cia.
+function atualizarViaDaTela(){
+  const wrap = $("fldViaWrap"), sel = $("fldVia"), hint = $("hintVia");
+  if(!wrap) return;
+  let vias = [];
+  try{ const m = mandatariaDaTela(); vias = m && m.cia ? viasDaCia(m.cia) : []; }catch(e){ vias = []; }
+  wrap.style.display = vias.length ? "" : "none";
+  for(const o of sel.options) o.hidden = o.value !== "" && vias.indexOf(o.value) < 0;
+  if(sel.value && vias.indexOf(sel.value) < 0) sel.value = "";
+  if(sel.value === "HR"){
+    hint.innerHTML = 'Confira se a emissão é possível para esta cia no mercado Brasil: <a href="https://www.hahnair.com/pt" target="_blank" rel="noopener">hahnair.com/pt</a> (Quick Check).';
+    hint.hidden = false;
+  }else{
+    hint.textContent = "";
+    hint.hidden = true;
+  }
 }
 
 // Cartao marcado + cia com regra + operador ainda nao escolheu o numero de parcelas: preenche o teto sem juros da cia.
@@ -151,6 +170,7 @@ function atualizarHintParcelamento(){
 }
 
 function aplicarParcelamentoDaCia(){
+  atualizarViaDaTela();
   atualizarHintParcelamento();
   const sel = $("payParcel");
   if(!sel || !$("payCartao").checked || sel.dataset.manual === "1") return;
@@ -162,6 +182,7 @@ function aplicarParcelamentoDaCia(){
 
 $("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
 $("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
+$("fldVia").addEventListener("change", ()=>{ $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
 
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
@@ -178,6 +199,7 @@ document.querySelector("main").addEventListener("input", (event)=>{
 
 $("btnClear").addEventListener("click", ()=>{
   facilidadesCiente = null;
+  $("fldVia").value = "";
   $("fldMandataria").value = "";
   $("btnFacilidades").hidden = true;
   atualizarHintMandataria(null);

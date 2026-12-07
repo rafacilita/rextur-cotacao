@@ -453,3 +453,41 @@ test("JA: 6x so Visa e Mastercard nas rotas da tabela (nos dois sentidos, BUE = 
   assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "payParcel" && /até 1x sem juros/.test(i.message)), "acima de 1x fora das rotas avisa");
   app.close();
 });
+
+test("Tarifado via HR/GP: so aparece para cia das listas; HR = 1x Visa/Master; GP = so faturado, sem cartao", () => {
+  const via = (app, v) => { $(app, "fldVia").value = v; $(app, "fldVia").dispatchEvent(new app.Event("change", { bubbles: true })); };
+  // AA nao esta em nenhuma lista: campo escondido
+  let app = preparar("AA");
+  app.eval("atualizarViaDaTela()");
+  assert.equal($(app, "fldViaWrap").style.display, "none");
+  app.close();
+  // TK esta em HR e GP; AD so em HR
+  app = novoApp();
+  assert.deepEqual(JSON.parse(app.eval('JSON.stringify([viasDaCia("TK"), viasDaCia("AD"), viasDaCia("AA"), viasDaCia("GP"), viasDaCia("JA")])')), [["HR", "GP"], ["HR"], [], ["GP"], []]);
+  app.close();
+  // HR: 1x, Visa e Mastercard, link do Quick Check so no hint
+  app = preparar("TK");
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "5x");
+  app.eval("atualizarViaDaTela()");
+  assert.equal($(app, "fldViaWrap").style.display, "");
+  via(app, "HR");
+  assert.equal($(app, "payParcel").value, "1x");
+  assert.equal($(app, "hintVia").hidden, false);
+  assert.match($(app, "hintVia").innerHTML, /hahnair\.com\/pt/);
+  const emailHR = gerar(app);
+  assert.match(emailHR, /Cartão de crédito \(1x sem juros — Visa e Mastercard\)/);
+  assert.equal(/FXP\/R|hahnair|0,514748/.test(emailHR), false, "avisos nao vao no e-mail");
+  assert.match($(app, "hintParcel").textContent, /FXP\/R,VC-HR/);
+  // GP: sem cartao no e-mail e aviso de validacao
+  via(app, "GP");
+  assert.equal($(app, "hintVia").hidden, true);
+  const emailGP = gerar(app);
+  assert.equal(/Cartão de crédito/.test(emailGP), false);
+  assert.match(emailGP, /Faturado/);
+  assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "payCartao" && /GP \(APG\)/.test(i.message)));
+  // voltando para Direto, a regra da propria cia
+  via(app, "");
+  assert.equal($(app, "payParcel").value, "5x");
+  app.close();
+});

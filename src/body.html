@@ -238,6 +238,17 @@
             <label class="chip"><input type="checkbox" id="payDeposito">Transferência bancária</label>
           </div>
           <div class="row2" style="margin-top:12px;">
+            <div class="field" id="fldViaWrap" style="display:none;">
+              <label for="fldVia">Tarifado via</label>
+              <select id="fldVia">
+                <option value="">Direto (emissão da cia)</option>
+                <option value="HR">HR (Hahn Air)</option>
+                <option value="GP">GP (APG)</option>
+              </select>
+              <div class="hint" id="hintVia" hidden></div>
+            </div>
+          </div>
+          <div class="row2" style="margin-top:12px;">
             <div class="field" id="payLinkWrap" style="display:none;">
               <label for="payLink">Link de pagamento</label>
               <input id="payLink" placeholder="Cole o link de pagamento" />
