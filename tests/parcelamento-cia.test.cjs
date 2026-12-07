@@ -390,3 +390,22 @@ test("lote 04/12: grupo online (TK so TK; OB so OB; EK aceita LATAM; NH sem grup
   assert.deepEqual(f("NH", ["NH", "LH"]), []);
   app.close();
 });
+
+test("JA = 6x so Visa e Mastercard; JL = so a vista sem lista de cartoes; AD = 10x sem Elo no GDS", () => {
+  for (const [cia, n, re] of [
+    ["JA", "6x", /Cartão de crédito \(6x sem juros — Visa e Mastercard\)/],
+    ["JL", "1x", /Cartão de crédito \(1x sem juros\)/],
+    ["AD", "10x", /Cartão de crédito \(10x sem juros — Amex, Diners, Visa e Mastercard; Amex emitido no exterior somente à vista\)/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    const email = gerar(app);
+    assert.match(email, re, cia);
+    assert.equal(/R\$ 120,00|Tudoazul|GIG\/BUE/.test(email), false, cia + ": avisos nao vao no e-mail");
+    assert.equal($(app, "hintParcel").hidden, false, cia + " tem aviso so do operador");
+    app.close();
+  }
+  const app = novoApp();
+  assert.deepEqual(JSON.parse(app.eval('JSON.stringify(ciasForaDoGrupoOnline(parcelamentoDaCia("AD"), [{airline:"AD"},{airline:"ZI"},{airline:"LA"}]))')), ["LA"]);
+  app.close();
+});
