@@ -133,6 +133,18 @@ function validateQuoteInput(){
     add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
   }
 
+  // Plataforma HR/GP identificada pelo GDS (validadora): avisa como a cabine inferida, para o operador conferir.
+  if(typeof mandatariaDaTela === "function"){
+    try{
+      const m = mandatariaDaTela();
+      if(m.via && $("fldVia").value === m.via){
+        const pg = m.via === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
+        const fora = typeof viasDaCia === "function" && m.cia && viasDaCia(m.cia).indexOf(m.via) < 0 ? ` A cia ${m.cia} não consta na lista ${m.via}: confira.` : "";
+        add("fldVia", `Tarifado via ${m.via} identificado automaticamente (o GDS informa ${m.via} como validadora). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
+      }
+    }catch(e){ /* sem itinerario valido: sem aviso */ }
+  }
+
   if($("payCartao").checked && typeof regraParcelamentoDaTela === "function"){
     const regra = regraParcelamentoDaTela();
     const n = parseInt($("payParcel").value, 10);

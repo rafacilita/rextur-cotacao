@@ -491,3 +491,22 @@ test("Tarifado via HR/GP: so aparece para cia das listas; HR = 1x Visa/Master; G
   assert.equal($(app, "payParcel").value, "5x");
   app.close();
 });
+
+test("Validadora HR/GP no GDS: marca o Tarifado via sozinho, mantem a cia e avisa como a cabine", () => {
+  for (const [via, parcel] of [["HR", "1x"], ["GP", "1x"]]) {
+    const app = preparar(null);
+    for (const id of ["maskADT", "itin"]) $(app, id).value = $(app, id).value.replace("VALIDATING CARRIER - JJ", "VALIDATING CARRIER - " + via);
+    marcarCartao(app);
+    app.eval("atualizarViaDaTela()");
+    assert.equal($(app, "fldVia").value, via);
+    assert.equal(app.eval("mandatariaDaTela().cia"), "LA", "a cia segue a regra internacional, nao HR/GP");
+    assert.equal($(app, "payParcel").value, parcel);
+    const msg = app.eval("validateQuoteInput()").find((i) => i.id === "fldVia");
+    assert.ok(msg && new RegExp("identificado automaticamente.*" + via).test(msg.message), via);
+    // o operador escolhe outra coisa: nao e sobrescrito
+    $(app, "fldVia").value = ""; $(app, "fldVia").dispatchEvent(new app.Event("change", { bubbles: true }));
+    app.eval("atualizarViaDaTela()");
+    assert.equal($(app, "fldVia").value, "");
+    app.close();
+  }
+});

@@ -136,7 +136,7 @@ function regraParcelamentoDaTela(){
   try{
     const m = mandatariaDaTela();
     if(!m || !m.cia) return null;
-    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value, m.cia);
+    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value);
   }catch(e){ return null; }
 }
 
@@ -144,8 +144,15 @@ function regraParcelamentoDaTela(){
 function atualizarViaDaTela(){
   const wrap = $("fldViaWrap"), sel = $("fldVia"), hint = $("hintVia");
   if(!wrap) return;
-  let vias = [];
-  try{ const m = mandatariaDaTela(); vias = m && m.cia ? viasDaCia(m.cia) : []; }catch(e){ vias = []; }
+  let vias = [], detectada = "";
+  try{
+    const m = mandatariaDaTela();
+    vias = m && m.cia ? viasDaCia(m.cia) : [];
+    detectada = m && m.via ? m.via : "";
+  }catch(e){ vias = []; }
+  if(detectada && vias.indexOf(detectada) < 0) vias.push(detectada);
+  // O GDS declara a plataforma (validadora HR/GP): marca sozinho, salvo se o operador ja escolheu outra.
+  if(detectada && sel.dataset.manual !== "1") sel.value = detectada;
   wrap.style.display = vias.length ? "" : "none";
   for(const o of sel.options) o.hidden = o.value !== "" && vias.indexOf(o.value) < 0;
   if(sel.value && vias.indexOf(sel.value) < 0) sel.value = "";
@@ -182,7 +189,7 @@ function aplicarParcelamentoDaCia(){
 
 $("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
 $("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
-$("fldVia").addEventListener("change", ()=>{ $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
+$("fldVia").addEventListener("change", ()=>{ $("fldVia").dataset.manual = "1"; $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
 
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
@@ -200,6 +207,7 @@ document.querySelector("main").addEventListener("input", (event)=>{
 $("btnClear").addEventListener("click", ()=>{
   facilidadesCiente = null;
   $("fldVia").value = "";
+  $("fldVia").dataset.manual = "";
   $("fldMandataria").value = "";
   $("btnFacilidades").hidden = true;
   atualizarHintMandataria(null);

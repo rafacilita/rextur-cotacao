@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="6fc0274" />
+  <meta name="build" content="bc3fb0f" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1124,7 +1124,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 6fc0274</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build bc3fb0f</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2419,7 +2419,10 @@ function detectarMandataria(segs, texto){
   const estrangeiro = (a) => !!a && !AEROPORTOS_BRASIL.has(a) && Object.prototype.hasOwnProperty.call(IATA_NAMES, a);
   const primInt = aereos.find(s => estrangeiro(s.org) || estrangeiro(s.dst));
   const porRegra = primInt ? String(primInt.airline).toUpperCase() : null;
-  const declarada = ciaValidadoraDoGds(texto);
+  // Validadora HR (Hahn Air) ou GP (APG) e a plataforma de emissao, nao a cia: a mandataria segue as regras 2 e 3.
+  let declarada = ciaValidadoraDoGds(texto);
+  const via = declarada === "HR" || declarada === "GP" ? declarada : "";
+  if (via) declarada = null;
   const desconhecidos = [];
   aereos.forEach(s => [s.org, s.dst].forEach(a => {
     if (a && !AEROPORTOS_BRASIL.has(a) && !Object.prototype.hasOwnProperty.call(IATA_NAMES, a) && desconhecidos.indexOf(a) < 0) desconhecidos.push(a);
@@ -2429,7 +2432,7 @@ function detectarMandataria(segs, texto){
   else if (porRegra) { cia = porRegra; criterio = "INTERNACIONAL"; }
   else if (aereos.length) { cia = String(aereos[0].airline).toUpperCase(); criterio = "PRIMEIRA"; }
   return {
-    cia, criterio, declarada, porRegra,
+    cia, criterio, declarada, porRegra, via,
     divergente: !!(declarada && porRegra && !mesmaCia(declarada, porRegra)),
     semInternacional: aereos.length > 0 && !primInt,
     desconhecidos
@@ -2535,9 +2538,8 @@ const REGRA_VIA = {
 };
 
 // Regra de parcelamento considerando a plataforma escolhida ("" = emissao direta, regra da propria cia).
-function regraComVia(regra, via, cod){
-  if(!via || viasDaCia(cod).indexOf(via) < 0) return regra;
-  return REGRA_VIA[via];
+function regraComVia(regra, via){
+  return via && REGRA_VIA[via] ? REGRA_VIA[via] : regra;
 }
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -5096,6 +5098,18 @@ function validateQuoteInput(){
     add("payFaturado", "Escolha pelo menos uma forma de pagamento.", "error");
   }
 
+  // Plataforma HR/GP identificada pelo GDS (validadora): avisa como a cabine inferida, para o operador conferir.
+  if(typeof mandatariaDaTela === "function"){
+    try{
+      const m = mandatariaDaTela();
+      if(m.via && $("fldVia").value === m.via){
+        const pg = m.via === "HR" ? "faturado ou cartão Visa/Mastercard à vista" : "só faturado (INV), sem cartão";
+        const fora = typeof viasDaCia === "function" && m.cia && viasDaCia(m.cia).indexOf(m.via) < 0 ? ` A cia ${m.cia} não consta na lista ${m.via}: confira.` : "";
+        add("fldVia", `Tarifado via ${m.via} identificado automaticamente (o GDS informa ${m.via} como validadora). Pagamento: ${pg}. Confirme antes de enviar.${fora}`);
+      }
+    }catch(e){ /* sem itinerario valido: sem aviso */ }
+  }
+
   if($("payCartao").checked && typeof regraParcelamentoDaTela === "function"){
     const regra = regraParcelamentoDaTela();
     const n = parseInt($("payParcel").value, 10);
@@ -6034,7 +6048,7 @@ function regraParcelamentoDaTela(){
   try{
     const m = mandatariaDaTela();
     if(!m || !m.cia) return null;
-    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value, m.cia);
+    return regraComVia(parcelamentoDaCia(m.cia), $("fldVia").value);
   }catch(e){ return null; }
 }
 
@@ -6042,8 +6056,15 @@ function regraParcelamentoDaTela(){
 function atualizarViaDaTela(){
   const wrap = $("fldViaWrap"), sel = $("fldVia"), hint = $("hintVia");
   if(!wrap) return;
-  let vias = [];
-  try{ const m = mandatariaDaTela(); vias = m && m.cia ? viasDaCia(m.cia) : []; }catch(e){ vias = []; }
+  let vias = [], detectada = "";
+  try{
+    const m = mandatariaDaTela();
+    vias = m && m.cia ? viasDaCia(m.cia) : [];
+    detectada = m && m.via ? m.via : "";
+  }catch(e){ vias = []; }
+  if(detectada && vias.indexOf(detectada) < 0) vias.push(detectada);
+  // O GDS declara a plataforma (validadora HR/GP): marca sozinho, salvo se o operador ja escolheu outra.
+  if(detectada && sel.dataset.manual !== "1") sel.value = detectada;
   wrap.style.display = vias.length ? "" : "none";
   for(const o of sel.options) o.hidden = o.value !== "" && vias.indexOf(o.value) < 0;
   if(sel.value && vias.indexOf(sel.value) < 0) sel.value = "";
@@ -6080,7 +6101,7 @@ function aplicarParcelamentoDaCia(){
 
 $("payParcel").addEventListener("change", ()=>{ $("payParcel").dataset.manual = "1"; });
 $("payCartao").addEventListener("change", aplicarParcelamentoDaCia);
-$("fldVia").addEventListener("change", ()=>{ $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
+$("fldVia").addEventListener("change", ()=>{ $("fldVia").dataset.manual = "1"; $("payParcel").dataset.manual = ""; aplicarParcelamentoDaCia(); });
 
 // Campo da mandataria: so letras/numeros, maiusculo.
 $("fldMandataria").addEventListener("input", (e)=>{
@@ -6098,6 +6119,7 @@ document.querySelector("main").addEventListener("input", (event)=>{
 $("btnClear").addEventListener("click", ()=>{
   facilidadesCiente = null;
   $("fldVia").value = "";
+  $("fldVia").dataset.manual = "";
   $("fldMandataria").value = "";
   $("btnFacilidades").hidden = true;
   atualizarHintMandataria(null);

@@ -77,9 +77,8 @@ const REGRA_VIA = {
 };
 
 // Regra de parcelamento considerando a plataforma escolhida ("" = emissao direta, regra da propria cia).
-function regraComVia(regra, via, cod){
-  if(!via || viasDaCia(cod).indexOf(via) < 0) return regra;
-  return REGRA_VIA[via];
+function regraComVia(regra, via){
+  return via && REGRA_VIA[via] ? REGRA_VIA[via] : regra;
 }
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
