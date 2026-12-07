@@ -522,3 +522,15 @@ test("Validadora HR/GP no GDS: marca o Tarifado via sozinho, mantem a cia e avis
     app.close();
   }
 });
+
+test("SQ: 5x Amex, Diners, Visa e Mastercard (cartao de pessoa fisica emitido no Brasil); cia direta nao vai para HR/GP", () => {
+  const app = preparar("SQ");
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "5x");
+  assert.equal($(app, "fldViaWrap").style.display, "none");
+  const email = gerar(app);
+  assert.match(email, /Cartão de crédito \(5x sem juros — Amex, Diners, Visa e Mastercard; somente cartões de pessoa física emitidos no Brasil\)/);
+  assert.equal(/SQ005|R\$ 100,00/.test(email), false, "avisos nao vao no e-mail");
+  assert.deepEqual(JSON.parse(app.eval('JSON.stringify(viasDaCia("SQ"))')), []);
+  app.close();
+});
