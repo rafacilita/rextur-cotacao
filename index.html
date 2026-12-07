@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="ba81be1" />
+  <meta name="build" content="9ad9347" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -1124,7 +1124,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build ba81be1</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 9ad9347</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -2510,6 +2510,8 @@ function facilidadesDaCia(cod){
 //   exterior so a vista, offline ate 30% (pelas milhas; ZI e YU contam como online).
 //   KE, DT (07/12/2026): KE so a vista (AX, DC, VI, MC; PF ou corporativo emitido no Brasil; sem dupla forma de pagamento); DT ate 4x sem juros
 //   so Visa e Mastercard emitidos no Brasil, so em voos 100% TAAG, origem fora do Brasil so a vista.
+//   LY, AT (07/12/2026): LY a vista ou ate 3x sem juros (AX, DC, VI, MC emitidos no Brasil; OTATO LY03; online com addon G3 e LATAM); AT de 2x a 10x
+//   sem juros (AX, DC, VI, MC emitidos no Brasil) so quando o Brasil e origem ou destino (senao a vista; OTATO AT02..AT10).
 //   SQ (07/12/2026): ate 5x sem juros (AX, DC, VI, MC; so cartao de pessoa fisica emitido no Brasil), em todas as origens; OTATO SQ005 e offline so no aviso.
 //   HR / GP (07/12/2026): cias das listas Hahn Air (HR-169) e APG (GP-275) podem ser tarifadas por essas plataformas; o operador escolhe o "Tarifado via".
 //   HR: 1x sem juros so Visa e Mastercard (6x COM juros so no RF/POS, aviso do operador); GP: so faturado (INV), sem cartao.
@@ -2731,6 +2733,16 @@ const PARCELAMENTO_POR_CIA = {
     grupoOnline: ["DT"],
     avisoOffline: "DT: parcelamento só em voos 100% TAAG (sem interline, add-on ou codeshare); offline permitido até 40% com cias interline. Confira.",
   },
+  LY: {
+    semJuros: 3, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões emitidos no Brasil",
+    avisoOperador: "LY: à vista ou até 3x sem juros, OTATO LY03. Dupla forma de pagamento: o valor faturado deve superar as taxas de embarque e o saldo parcelado não pode ser no cartão Diners. Classe U sem incentivo (cobrar RC padrão). Tour code BRFL78652 só nas origens Argentina, Brasil, Chile, Colômbia, México, Panamá e EUA.",
+    grupoOnline: ["LY", "JJ", "LA", "G3"],
+    avisoOffline: "LY: parcelamento para voos LY 100% online, com addon G3 e LATAM. Offline só no Brasil com JJ/LA ou nas rotas FRA/MIL/PAR/LON/MAD. Confira.",
+  },
+  AT: {
+    semJuros: 10, exigeBrasil: true, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões emitidos no Brasil",
+    avisoOperador: "AT: de 2x a 10x sem juros com OTATO conforme as parcelas (AT02 a AT10), só quando o Brasil é origem ou destino; fora disso, só à vista. Dupla forma permitida (faturado + cartão parcelado). Antes de emitir, verificar no GDS se a cia offline tem acordo e está com tarifa.",
+  },
   SQ: {
     semJuros: 5, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "somente cartões de pessoa física emitidos no Brasil",
     avisoOperador: "SQ: OTATO SQ005 (origem Brasil, EUA e fora do Brasil). Em dupla forma de pagamento o valor faturado deve superar as taxas de embarque e o saldo pode ser parcelado em até 10x sem juros (parcela mínima R$ 100,00). Origem fora do Brasil: online mínimo de 50%, Addon só G3 (B/U/E), JJ/LA (G/Q econômica; Q executiva) e O6 (O/L/K/A); quebra de addon conta como offline.",
@@ -2752,7 +2764,15 @@ const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL
 function tetoSemJuros(regra, origemExterior, segs){
   if(!regra) return 0;
   if(regra.rotasParceladas && !rotasTodasParceladas(regra, segs)) return 1;
+  if(regra.exigeBrasil && !algumTrechoNoBrasil(segs)) return 1;
   return origemExterior && regra.semJurosOrigemExterior ? regra.semJurosOrigemExterior : regra.semJuros;
+}
+
+// Cia com exigeBrasil (AT): so parcela se o Brasil e origem ou destino de algum trecho. Sem trechos conhecidos, nao restringe.
+function algumTrechoNoBrasil(segs){
+  const aereos = (segs || []).filter(s => s && !s.surface && s.org && s.dst);
+  if(!aereos.length) return true;
+  return aereos.some(s => AEROPORTOS_BRASIL.has(String(s.org).toUpperCase()) || AEROPORTOS_BRASIL.has(String(s.dst).toUpperCase()));
 }
 
 // Todos os trechos aereos estao na lista de rotas (nos dois sentidos)? "BUE" vale EZE e AEP.
@@ -5139,7 +5159,7 @@ function validateQuoteInput(){
     }
     if(regra && regra.semCartao) add("payCartao", "GP (APG) aceita só faturado (INV): o cartão de crédito não é aceito. No e-mail sai como Faturado.");
     const teto = regra && !regra.semCartao ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
-    if(regra && !regra.semCartao && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
+    if(regra && !regra.semCartao && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? (regra.rotasParceladas || regra.exigeBrasil ? " (nesta rota)" : " (origem fora do Brasil)") : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");

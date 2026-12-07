@@ -161,7 +161,7 @@ function validateQuoteInput(){
     }
     if(regra && regra.semCartao) add("payCartao", "GP (APG) aceita só faturado (INV): o cartão de crédito não é aceito. No e-mail sai como Faturado.");
     const teto = regra && !regra.semCartao ? tetoSemJuros(regra, origemExteriorDaTela(), segsParcelamentoDaTela()) : 0;
-    if(regra && !regra.semCartao && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? " (origem fora do Brasil)" : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
+    if(regra && !regra.semCartao && n > teto) add("payParcel", `Esta cia parcela em até ${teto}x sem juros${teto !== regra.semJuros ? (regra.rotasParceladas || regra.exigeBrasil ? " (nesta rota)" : " (origem fora do Brasil)") : ""}. ${n}x só com juros (parcelamento exclusivo RA): o e-mail diz "sem juros".`);
   }
 
   if(qADT > 0 && !$("maskADT").value.trim()) add("maskADT", "A máscara do ADT está vazia.");

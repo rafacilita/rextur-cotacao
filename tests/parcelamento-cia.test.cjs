@@ -534,3 +534,27 @@ test("SQ: 5x Amex, Diners, Visa e Mastercard (cartao de pessoa fisica emitido no
   assert.deepEqual(JSON.parse(app.eval('JSON.stringify(viasDaCia("SQ"))')), []);
   app.close();
 });
+
+test("LY: 3x e AT: 10x so com o Brasil na rota (senao a vista); sao cias diretas", () => {
+  for (const [cia, n, re] of [
+    ["LY", "3x", /Cartão de crédito \(3x sem juros — Amex, Diners, Visa e Mastercard; somente cartões emitidos no Brasil\)/],
+    ["AT", "10x", /Cartão de crédito \(10x sem juros — Amex, Diners, Visa e Mastercard; somente cartões emitidos no Brasil\)/]]) {
+    const app = preparar(cia);
+    marcarCartao(app);
+    assert.equal($(app, "payParcel").value, n, cia);
+    assert.equal($(app, "fldViaWrap").style.display, "none", cia + " e direta");
+    const email = gerar(app);
+    assert.match(email, re, cia);
+    assert.equal(/LY03|AT02|BRFL78652/.test(email), false, cia + ": avisos nao vao no e-mail");
+    app.close();
+  }
+  // AT sem o Brasil na rota: a vista
+  const app = preparar("AT");
+  const linha = "1 LA8072H 05JAN 2 MXPCDG*SS2  1800  0915   06JAN 3 /DCLA /E";
+  $(app, "itin").value = linha; $(app, "maskADT").value = linha;
+  marcarCartao(app);
+  assert.equal($(app, "payParcel").value, "1x");
+  $(app, "payParcel").value = "6x"; $(app, "payParcel").dispatchEvent(new app.Event("change", { bubbles: true }));
+  assert.ok(app.eval("validateQuoteInput()").some((i) => i.id === "payParcel" && /até 1x sem juros/.test(i.message)));
+  app.close();
+});
