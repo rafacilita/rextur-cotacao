@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="build" content="9ad9347" />
+  <meta name="build" content="b1e37b7" />
   <title>Calculadora de Cotação INTER – Nova Emissão</title>
   <link rel="icon" href="icone.jpg" />
   <style>
@@ -410,6 +410,14 @@
 
     /* ── Botoes ──────────────────────────────────────────────────────────── */
 
+    /* ── Guia por etapas (modo padrao; "Tela unica" volta ao formulario inteiro) ─────────────── */
+    .guiaNav{display:none; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+    body.guiado .guiaNav{display:flex}
+    .guiaPasso{background:var(--surface-2); color:var(--ink-2); border:1px solid var(--line-strong); padding:7px 14px; border-radius:999px; font-weight:600}
+    .guiaPasso[aria-current="step"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+    .guiaTela{margin-left:auto; font-size:13px; color:var(--ink-2); display:flex; gap:6px; align-items:center; cursor:pointer}
+    body.guiado[data-etapa="1"] [data-etapa="2"], body.guiado[data-etapa="2"] [data-etapa="1"]{display:none !important}
+
     .btnrow{
       display:flex;
       gap:8px;
@@ -788,7 +796,12 @@
       </div>
 
       <div class="bd">
-        <details class="subcard crcBlock" id="crcBlock">
+        <nav class="guiaNav" id="guiaNav" aria-label="Etapas da cotação">
+          <button type="button" class="guiaPasso" data-passo="1">1 · Colar o GDS</button>
+          <button type="button" class="guiaPasso" data-passo="2">2 · Valores e e-mail</button>
+          <label class="guiaTela"><input type="checkbox" id="guiaTelaUnica">Tela única</label>
+        </nav>
+        <details class="subcard crcBlock" id="crcBlock" data-etapa="1">
           <summary>Abrir cotação enviada (CRC)</summary>
           <div class="field" style="margin-top:10px;">
             <label for="crcInput">Código CRC ou o e-mail inteiro</label>
@@ -801,7 +814,7 @@
           <div class="hint" id="crcMsg" role="status" aria-live="polite"></div>
         </details>
 
-        <div class="subcard paxBlock">
+        <div class="subcard paxBlock" data-etapa="1">
           <h3>Passageiros <span class="tag tagReq">Obrigatório</span></h3>
           <div class="row3">
             <div class="field">
@@ -868,7 +881,7 @@
 
         </div>
 
-        <div class="sourceBlock">
+        <div class="sourceBlock" data-etapa="1">
           <div class="textareas">
             <div class="field">
               <label for="itin">Itinerário <span class="gdsBadge" title="Detectado pelo formato do itinerário colado">GDS: <b id="gdsDetected">—</b></span></label>
@@ -931,7 +944,7 @@
         </div>
 
 
-        <details class="grupo" id="grpValores">
+        <details class="grupo" id="grpValores" data-etapa="2">
           <summary><span class="grupoTitulo">Valores</span><span class="grupoResumo" id="resumoValores"></span></summary>
           <div class="grupoCorpo">
           <div class="row2">
@@ -976,7 +989,7 @@
           </div>
         </details>
 
-        <details class="grupo" id="grpOpcoes">
+        <details class="grupo" id="grpOpcoes" data-etapa="2">
           <summary><span class="grupoTitulo">Mais opções do e-mail</span><span class="grupoResumo" id="resumoOpcoes"></span></summary>
           <div class="grupoCorpo">
           <div class="row2" style="margin-top:0;">
@@ -1099,6 +1112,8 @@
               <span class="status" id="statusPill" role="status" aria-live="polite">Pronto</span>
             </div>
             <div class="btnrow">
+              <button id="btnVoltar" class="secondary" type="button" hidden>◂ Voltar</button>
+              <button id="btnProximo" type="button" hidden>Próximo ▸</button>
               <button id="btnBuild" type="button">Gerar prévia</button>
               <button id="btnCopy" class="secondary" type="button">Copiar HTML (Outlook)</button>
               <button id="btnFacilidades" class="secondary" type="button" hidden>Oportunidades da cia</button>
@@ -1124,7 +1139,7 @@
   </div>
 </main>
 
-<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build 9ad9347</div>
+<div id="buildId" style="text-align:center; font-size:10px; color:#c4c9d1; padding:8px 0 14px;">build b1e37b7</div>
 
 <dialog id="incompletoModal" class="cabinModal incompletoModal">
   <form method="dialog">
@@ -6289,6 +6304,66 @@ $("btnClear").addEventListener("click", ()=>{
 });
 
 abrirGruposComConteudo();     // a tela abre com o rascunho ja restaurado (78)
+// [82-ui-guia] UI: guia por etapas. Etapa 1 = colar o GDS (CRC, passageiros, itinerario, mascaras); etapa 2 = valores e e-mail
+// (RC, cambio, markup, RAV, pagamento, condicoes) e Gerar previa. So esconde/mostra blocos por CSS: nenhum campo, id ou valor muda.
+// "Tela unica" (guardado no navegador) volta ao formulario inteiro. O bloco Conferir e a barra de acao aparecem em todas as etapas.
+
+const GUIA_CHAVE = "cotacao_guia_v1";
+
+function guiaAtivo(){ return document.body.classList.contains("guiado"); }
+
+function irParaEtapa(n){
+  const etapa = n === 2 ? 2 : 1;
+  document.body.setAttribute("data-etapa", String(etapa));
+  document.querySelectorAll(".guiaPasso").forEach(b => {
+    if(Number(b.dataset.passo) === etapa) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  const guiado = guiaAtivo();
+  $("btnProximo").hidden = !(guiado && etapa === 1);
+  $("btnVoltar").hidden = !(guiado && etapa === 2);
+  $("btnBuild").hidden = guiado && etapa === 1;
+  $("btnCopy").hidden = guiado && etapa === 1;
+  if(guiado && etapa === 2){
+    $("grpValores").open = true;
+    $("grpOpcoes").open = true;
+  }
+  if(guiado && typeof window.scrollTo === "function"){ try{ window.scrollTo({ top: 0 }); }catch(e){ /* sem rolagem */ } }
+}
+
+function definirGuia(ativo){
+  document.body.classList.toggle("guiado", !!ativo);
+  $("guiaTelaUnica").checked = !ativo;
+  try{ localStorage.setItem(GUIA_CHAVE, ativo ? "1" : "0"); }catch(e){ /* sem armazenamento */ }
+  irParaEtapa(ativo ? Number(document.body.getAttribute("data-etapa")) || 1 : 1);
+}
+
+$("btnProximo").addEventListener("click", ()=>{
+  if(!$("itin").value.trim()){
+    setStatus("Cole o itinerário do GDS antes de seguir.", true);
+    $("itin").focus();
+    return;
+  }
+  irParaEtapa(2);
+});
+$("btnVoltar").addEventListener("click", ()=> irParaEtapa(1));
+document.querySelectorAll(".guiaPasso").forEach(b => b.addEventListener("click", ()=> irParaEtapa(Number(b.dataset.passo))));
+$("guiaTelaUnica").addEventListener("change", ()=> definirGuia(!$("guiaTelaUnica").checked));
+
+// Gerar previa com erro: leva para a etapa do primeiro campo com erro (este listener roda depois do de 78, que ja marcou os campos).
+$("btnBuild").addEventListener("click", ()=>{
+  if(!guiaAtivo()) return;
+  const bad = document.querySelector(".is-invalid");
+  const bloco = bad ? bad.closest("[data-etapa]") : null;
+  if(bloco) irParaEtapa(Number(bloco.dataset.etapa));
+});
+
+$("btnClear").addEventListener("click", ()=>{ if(guiaAtivo()) irParaEtapa(1); });
+
+(function iniciarGuia(){
+  let guardado = null;
+  try{ guardado = localStorage.getItem(GUIA_CHAVE); }catch(e){ /* sem armazenamento */ }
+  definirGuia(guardado !== "0");
+})();
 </script>
 </body>
 </html>
