@@ -44,6 +44,9 @@
 //     como offline); addon JJ, LA, G3, AD.
 //   Lote de 04/12/2026 (tabelas TK, LX, LH, SA, H2, QR, ET, EK, OB, NH): ver o texto de cada cia abaixo. Origem fora do Brasil "so a vista" =
 //   semJurosOrigemExterior: 1. Parcela minima e demais regras que nao sao calculadas pelo app ficam no aviso so do operador.
+//   JA, JL, AD (07/12/2026): JA ate 6x sem juros so Visa e Mastercard (rotas listadas; sem dupla forma de pagamento); JL so a vista (a tabela nao
+//   cita cartoes); AD ate 10x sem juros (GDS: AX, DC, VI, MC; NDC/WebService tambem Elo e Hipercard), parcela minima R$ 120, Amex emitido no
+//   exterior so a vista, offline ate 30% (pelas milhas; ZI e YU contam como online).
 const CARTOES_PADRAO = ["AX", "DC", "VI", "MC", "EL"];
 const PARCELAMENTO_POR_CIA = {
   AA: { semJuros: 6, cartoes: CARTOES_PADRAO },
@@ -199,6 +202,23 @@ const PARCELAMENTO_POR_CIA = {
     semJuros: 5, cartoes: ["AX", "DC", "VI", "MC"],
     avisoOperador: "NH: 2x e 3x (NH205) ou 4x e 5x (NH200), sem parcela mínima; em trechos internacionais entre países fora das regras, parcela mínima de USD 50 e só 3x ou 5x. Via EUA ou Europa exige ao menos um voo NH e tarifa through fare.",
   },
+  JA: {
+    semJuros: 6, cartoes: ["VI", "MC"],
+    rotasParceladas: ["GIG-BUE", "FLN-BUE", "GIG-MVD", "GRU-SCL", "IGU-SCL", "GIG-MDZ", "GIG-COR", "REC-BUE", "GIG-ASU", "NAT-BUE", "FLN-SCL", "GIG-SCL", "GIG-BRC"],
+    avisoOperador: "JA: 6x sem juros só nas rotas da tabela (GIG/BUE, FLN/BUE, GIG/MVD, GRU/SCL, IGU/SCL, GIG/MDZ, GIG/COR, REC/BUE, GIG/ASU, NAT/BUE, FLN/SCL, GIG/SCL, GIG/BRC, nos dois sentidos); fora delas, só à vista (decisão de 07/12/2026). Não aceita dupla forma de pagamento nem codeshare com AA.",
+    grupoOnline: ["JA"],
+    avisoOffline: "JA: codeshare com AA não é válido. Confira.",
+  },
+  JL: {
+    semJuros: 1, cartoes: [],
+    avisoOperador: "JL: a tabela informa só pagamento à vista. Não aceita dupla forma de pagamento.",
+  },
+  AD: {
+    semJuros: 10, cartoes: ["AX", "DC", "VI", "MC"], cartaoObs: "Amex emitido no exterior somente à vista",
+    avisoOperador: "AD: parcela mínima de R$ 120,00. Via NDC/WebService também Elo e Hipercard (no GDS só Amex, Diners, Visa e Mastercard); 11x e 12x só com juros (1,99% a.m.); cartão Tudoazul Fidelidade até 12x sem juros só em rota 100% online, pedido por OP.",
+    grupoOnline: ["AD", "ZI", "YU"],
+    avisoOffline: "AD: no GDS permite até 30% de offline (calculado pelas milhas; ZI e YU contam como online; conferir acordo no Amadeus TGAD). Em voos long haul, só equipamento Azul. Confira.",
+  },
   TP: {
     semJuros: 10, cartoes: CARTOES_PADRAO,
     cartaoObs: "cartões emitidos no Brasil; pessoa física parcela, corporativo somente à vista",
@@ -210,9 +230,22 @@ const PARCELAMENTO_POR_CIA = {
 const CARTAO_NOME = { AX: "Amex", DC: "Diners", VI: "Visa", MC: "Mastercard", EL: "Elo", HC: "Hipercard" };
 
 // Teto sem juros para este itinerario: o de origem fora do Brasil, quando a cia tem um e o itinerario comeca fora.
-function tetoSemJuros(regra, origemExterior){
+// Cia com rotasParceladas (JA): fora das rotas da tabela, so a vista (teto 1). Sem trechos conhecidos, nao restringe.
+function tetoSemJuros(regra, origemExterior, segs){
   if(!regra) return 0;
+  if(regra.rotasParceladas && !rotasTodasParceladas(regra, segs)) return 1;
   return origemExterior && regra.semJurosOrigemExterior ? regra.semJurosOrigemExterior : regra.semJuros;
+}
+
+// Todos os trechos aereos estao na lista de rotas (nos dois sentidos)? "BUE" vale EZE e AEP.
+function rotasTodasParceladas(regra, segs){
+  const aereos = (segs || []).filter(s => s && !s.surface && s.org && s.dst);
+  if(!aereos.length) return true;
+  const cidade = (c) => (c === "EZE" || c === "AEP") ? "BUE" : c;
+  return aereos.every(s => {
+    const a = cidade(String(s.org).toUpperCase()), b = cidade(String(s.dst).toUpperCase());
+    return regra.rotasParceladas.indexOf(a + "-" + b) >= 0 || regra.rotasParceladas.indexOf(b + "-" + a) >= 0;
+  });
 }
 
 // O primeiro trecho aereo sai de aeroporto conhecido FORA do Brasil? (mesma ideia da mandataria, 31)
